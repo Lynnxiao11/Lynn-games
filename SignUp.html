@@ -1570,7 +1570,7 @@
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 mb-5">
+                  <div className="grid grid-cols-2 gap-3">
                     <button 
                       onClick={() => handleSelectMockPhoto('camera')}
                       className="flex flex-col items-center justify-center p-4 rounded-2xl bg-neutral-800 border border-neutral-700/60 hover:border-[#a3e635] transition-all"
@@ -1586,29 +1586,6 @@
                       <ImageIcon className="w-6 h-6 text-[#a3e635] mb-1.5" />
                       <span className="text-xs font-medium">Choose from Album</span>
                     </button>
-                  </div>
-
-                  <span className="text-xs text-neutral-400 block mb-2 font-medium">Or choose a preset:</span>
-                  <div className="flex justify-around items-center pt-1 pb-3">
-                    {AVATAR_OPTIONS.map((opt) => (
-                      <div 
-                        key={opt.id}
-                        onClick={() => {
-                          setSelectedAvatar(opt);
-                          setCustomAvatarUrl(null);
-                          setShowAvatarPickerModal(false);
-                          showToast(`Selected ${opt.label} avatar`, 'success');
-                        }}
-                        className={`w-12 h-12 rounded-full cursor-pointer flex items-center justify-center transition-transform hover:scale-105 ${
-                          selectedAvatar.id === opt.id && !customAvatarUrl
-                            ? 'ring-2 ring-[#a3e635] ring-offset-2 ring-offset-neutral-900' 
-                            : ''
-                        }`}
-                        style={{ backgroundColor: opt.bg }}
-                      >
-                        <User className="w-5 h-5 text-black" />
-                      </div>
-                    ))}
                   </div>
                 </div>
               </div>
