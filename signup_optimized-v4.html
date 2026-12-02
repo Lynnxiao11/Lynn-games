@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up & Onboarding Flow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes inputShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-input-shake {
+      animation: inputShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+  </style>
+</head>
+<body class="bg-neutral-950 m-0 p-0">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // Inline SVG Icon Helpers
+    const Icon = ({ children, className = "w-4 h-4", ...props }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        {...props}
+      >
+        {children}
+      </svg>
+    );
+
+    const Eye = (p) => <Icon {...p}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></Icon>;
+    const EyeOff = (p) => <Icon {...p}><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></Icon>;
+    const Check = (p) => <Icon {...p}><polyline points="20 6 9 17 4 12"/></Icon>;
+    const ChevronRight = (p) => <Icon {...p}><polyline points="9 18 15 12 9 6"/></Icon>;
+    const ChevronLeft = (p) => <Icon {...p}><polyline points="15 18 9 12 15 6"/></Icon>;
+    const Search = (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></Icon>;
+    const X = (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
+    const User = (p) => <Icon {...p}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Icon>;
+    const AlertCircle = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></Icon>;
+    const Clock = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>;
+    const Heart = (p) => <Icon {...p}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></Icon>;
+    const MessageSquare = (p) => <Icon {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></Icon>;
+    const Bookmark = (p) => <Icon {...p}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></Icon>;
+    const Share2 = (p) => <Icon {...p}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></Icon>;
+    const MoreVertical = (p) => <Icon {...p}><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></Icon>;
+    const Home = (p) => <Icon {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></Icon>;
+    const BarChart2 = (p) => <Icon {...p}><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></Icon>;
+    const MapPin = (p) => <Icon {...p}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></Icon>;
+    const SquarePen = (p) => <Icon {...p}><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></Icon>;
+    const Plus = (p) => <Icon {...p}><path d="M5 12h14"/><path d="M12 5v14"/></Icon>;
+    const Loader2 = (p) => <Icon {...p}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></Icon>;
+
+    // Brand Logo Component
+    const BrandLogo = ({ size = 80, className = "" }) => (
+      <svg 
+        width={size} 
+        height={size} 
+        viewBox="0 0 100 100" 
+        className={`drop-shadow-[0_0_16px_rgba(48,232,189,0.35)] ${className}`}
+      >
+        <defs>
+          <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#b4f800" />
+            <stop offset="50%" stopColor="#22e584" />
+            <stop offset="100%" stopColor="#00f0ff" />
+          </linearGradient>
+        </defs>
+        <circle 
+          cx="50" 
+          cy="50" 
+          r="44" 
+          fill="none" 
+          stroke="url(#brandGrad)" 
+          strokeWidth="6.5" 
+        />
+        <polygon points="36,25 48,25 43,36" fill="url(#brandGrad)" />
+        <polygon points="54,23 68,25 44,77 33,75" fill="url(#brandGrad)" />
+        <polygon points="54,75 66,75 61,63" fill="url(#brandGrad)" />
+      </svg>
+    );
+
+    const COUNTRY_LIST = [
+      "Afghanistan", "Åland Islands", "Albania", "Algeria", "American Samoa",
+      "Andorra", "Angola", "Anguilla", "Antarctica", "Antigua and Barbuda",
+      "Argentina", "Armenia", "Aruba", "Australia", "Austria", "Azerbaijan",
+      "Brazil", "Canada", "China", "France", "Germany", "Hong Kong",
+      "Japan", "Singapore", "United Kingdom", "United States"
+    ];
+
+    function App() {
+      // Screens: 'LOGIN' | 'STEP_ACCOUNT' | 'STEP_THIRD_PARTY_COUNTRY' | 'HOME'
+      const [currentScreen, setCurrentScreen] = useState('LOGIN');
+
+      // Modals
+      const [showSignUpSheet, setShowSignUpSheet] = useState(false);
+      const [showCountryModal, setShowCountryModal] = useState(false);
+
+      // Global Toast Notification State
+      const [toastMessage, setToastMessage] = useState(null);
+      const showToast = (msg, type = 'error') => {
+        setToastMessage({ text: msg, type });
+        setTimeout(() => {
+          setToastMessage(null);
+        }, 3200);
+      };
+
+      // Sign Up Sheet (Email Verification) States
+      const [email, setEmail] = useState('');
+      const [emailTouched, setEmailTouched] = useState(false);
+      const [emailError, setEmailError] = useState('');
+
+      const [code, setCode] = useState('');
+      const [isVerifyingCode, setIsVerifyingCode] = useState(false);
+      const [isCodeVerified, setIsCodeVerified] = useState(false);
+      const [codeError, setCodeError] = useState('');
+      const [countdown, setCountdown] = useState(0);
+      const [agreedToTerms, setAgreedToTerms] = useState(true);
+      const [keepSignedIn, setKeepSignedIn] = useState(true);
+      const [codeSent, setCodeSent] = useState(false);
+
+      // Compressed Account Setup States (Username + Password + Country / Region)
+      const [username, setUsername] = useState('');
+      const [usernameBlurred, setUsernameBlurred] = useState(false);
+      const [shakeUsername, setShakeUsername] = useState(false);
+
+      const [password, setPassword] = useState('');
+      const [passwordBlurred, setPasswordBlurred] = useState(false);
+      const [showPassword, setShowPassword] = useState(false);
+
+      const [country, setCountry] = useState('');
+      const [countrySearch, setCountrySearch] = useState('');
+      const [countryTouched, setCountryTouched] = useState(false);
+
+      // Video Home states
+      const [isLiked, setIsLiked] = useState(false);
+      const [isSaved, setIsSaved] = useState(false);
+      const [showFullCaption, setShowFullCaption] = useState(false);
+
+      useEffect(() => {
+        let timer;
+        if (countdown > 0) {
+          timer = setInterval(() => setCountdown(prev => prev - 1), 1000);
+        }
+        return () => clearInterval(timer);
+      }, [countdown]);
+
+      // 邮箱格式校验（仅在失焦或点击获取验证码时触发）
+      const checkEmailFormat = (val) => {
+        const trimmed = val.trim();
+        if (!trimmed) return 'Please enter your email address';
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(trimmed)) return 'Please enter a valid email address';
+        return '';
+      };
+
+      const handleEmailBlur = () => {
+        setEmailTouched(true);
+        setEmailError(checkEmailFormat(email));
+      };
+
+      const handleEmailChange = (val) => {
+        setEmail(val);
+        if (emailError) setEmailError('');
+      };
+
+      // 验证码后台比对校验：显示正确标识，需用户手动点击 Continue 按钮进入下一步
+      const verifyCodeAsync = (targetCode, onSuccess) => {
+        setIsVerifyingCode(true);
+        setCodeError('');
+        setIsCodeVerified(false);
+        setTimeout(() => {
+          setIsVerifyingCode(false);
+          if (targetCode !== '212145' && targetCode !== '123456') {
+            setIsCodeVerified(false);
+            setCodeError('Verification code error. Please try again.');
+            return;
+          }
+          setIsCodeVerified(true);
+          setCodeError('');
+          if (onSuccess) onSuccess();
+        }, 320);
+      };
+
+      const handleCodeChange = (rawVal) => {
+        const digitsOnly = rawVal.replace(/\D/g, '').slice(0, 6);
+        setCode(digitsOnly);
+        if (codeError) setCodeError('');
+        if (isCodeVerified) setIsCodeVerified(false);
+
+        if (digitsOnly.length === 6) {
+          verifyCodeAsync(digitsOnly);
+        }
+      };
+
+      const handleSendCode = () => {
+        setEmailTouched(true);
+        const err = checkEmailFormat(email);
+        setEmailError(err);
+        if (err) return;
+
+        setCodeSent(true);
+        setCountdown(60);
+        showToast('Code sent! Use 212145 or 123456', 'success');
+      };
+
+      const handleVerifyAndContinue = () => {
+        setEmailTouched(true);
+        const mailErr = checkEmailFormat(email);
+        setEmailError(mailErr);
+        if (mailErr) return;
+
+        if (code.length < 6) {
+          setCodeError('Please enter the 6-digit verification code');
+          return;
+        }
+        if (!agreedToTerms) {
+          showToast('Please accept the Terms of Service to continue');
+          return;
+        }
+        if (isVerifyingCode) return;
+
+        const proceedToNextStep = () => {
+          setShowSignUpSheet(false);
+          setCountryTouched(false);
+          setCurrentScreen('STEP_ACCOUNT');
+        };
+
+        if (isCodeVerified) {
+          proceedToNextStep();
+        } else {
+          verifyCodeAsync(code, proceedToNextStep);
+        }
+      };
+
+      const handleThirdPartyAuth = (provider) => {
+        setShowSignUpSheet(false);
+        const randomId = Math.floor(1000 + Math.random() * 9000);
+        const generatedUsername = `${provider}User${randomId}`;
+        setUsername(generatedUsername);
+        setCountryTouched(false);
+
+        showToast(`Signed in with ${provider}. ID: ${generatedUsername}`, 'success');
+        setCurrentScreen('STEP_THIRD_PARTY_COUNTRY');
+      };
+
+      // 用户名规则实时状态（灰 -> 绿 -> 失焦震动并标红未满足规则）
+      const usernameRules = useMemo(() => {
+        const trimmed = username.trim();
+        const lenValid = trimmed.length >= 3 && trimmed.length <= 15;
+        const letterMatches = trimmed.match(/[a-zA-Z]/g);
+        const lettersValid = !!letterMatches && letterMatches.length >= 3;
+        const charsetValid = trimmed.length > 0 && /^[a-zA-Z0-9]+$/.test(trimmed);
+        return {
+          lenValid,
+          lettersValid,
+          charsetValid,
+          allValid: lenValid && lettersValid && charsetValid,
+        };
+      }, [username]);
+
+      const triggerUsernameShake = () => {
+        setShakeUsername(false);
+        requestAnimationFrame(() => {
+          setShakeUsername(true);
+          setTimeout(() => setShakeUsername(false), 450);
+        });
+      };
+
+      const handleUsernameBlur = () => {
+        if (!usernameRules.allValid) {
+          setUsernameBlurred(true);
+          triggerUsernameShake();
+        }
+      };
+
+      // 单页合并表单完成注册 -> 直接进入首页
+      const handleCompleteAccountSetup = () => {
+        if (!usernameRules.allValid) {
+          setUsernameBlurred(true);
+          triggerUsernameShake();
+          return;
+        }
+        if (!password || password.length < 6) {
+          setPasswordBlurred(true);
+          showToast('Password must be at least 6 characters.');
+          return;
+        }
+        if (!country) {
+          setCountryTouched(true);
+          showToast('Please select your Country/Region.');
+          return;
+        }
+        showToast('Account created! Welcome to your Home Feed.', 'success');
+        setCurrentScreen('HOME');
+      };
+
+      // 第三方登录选择国家后 -> 直接进入首页
+      const handleThirdPartyComplete = () => {
+        if (!country) {
+          setCountryTouched(true);
+          showToast('Please select your Country/Region.');
+          return;
+        }
+        showToast('Welcome to your Home Feed!', 'success');
+        setCurrentScreen('HOME');
+      };
+
+      const filteredCountries = useMemo(() => {
+        if (!countrySearch.trim()) return COUNTRY_LIST;
+        return COUNTRY_LIST.filter(c => 
+          c.toLowerCase().includes(countrySearch.toLowerCase())
+        );
+      }, [countrySearch]);
+
+      const getRuleColorClass = (isRuleMet) => {
+        if (isRuleMet) return 'text-lime-400';
+        if (usernameBlurred) return 'text-rose-400 font-medium';
+        return 'text-neutral-400';
+      };
+
+      const isAccountFormReady = usernameRules.allValid && password.length >= 6 && Boolean(country);
+
+      return (
+        <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-2 sm:p-6 font-sans text-white select-none">
+          
+          {/* Mobile Device Frame */}
+          <div className="relative w-full max-w-[410px] h-[844px] max-h-[92vh] bg-black rounded-[48px] border-[7px] border-neutral-800 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col justify-between">
+            
+            {/* Dynamic Island / Notch + Status Bar */}
+            <div className="absolute top-0 left-0 right-0 z-40 px-7 pt-3 pb-1 flex justify-between items-center text-xs text-white/90 pointer-events-none">
+              <span className="font-semibold tracking-tight text-[13px]">14:44</span>
+              <div className="w-24 h-4 bg-neutral-900 rounded-full border border-neutral-800/60" />
+              <div className="flex items-center space-x-1.5 text-[11px]">
+                <span className="font-medium">5G</span>
+                <div className="w-4 h-2.5 border border-white/80 rounded-sm p-0.5 flex items-center">
+                  <div className="h-full w-full bg-white rounded-2xs" />
+                </div>
+              </div>
+            </div>
+
+            {/* Global Toast Notification */}
+            {toastMessage && (
+              <div className="absolute top-12 left-4 right-4 z-50 animate-bounce duration-300">
+                <div className={`p-3.5 rounded-2xl shadow-xl flex items-center space-x-2.5 text-xs font-medium border backdrop-blur-md ${
+                  toastMessage.type === 'error' 
+                    ? 'bg-rose-950/90 text-rose-200 border-rose-800/80' 
+                    : toastMessage.type === 'success'
+                    ? 'bg-lime-950/90 text-lime-200 border-lime-800/80'
+                    : 'bg-neutral-900/90 text-neutral-200 border-neutral-700'
+                }`}>
+                  {toastMessage.type === 'error' ? (
+                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  ) : (
+                    <Check className="w-4 h-4 text-lime-400 shrink-0" />
+                  )}
+                  <span className="flex-1 leading-snug">{toastMessage.text}</span>
+                  <button onClick={() => setToastMessage(null)} className="text-white/60 hover:text-white">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Screen Content Wrapper */}
+            <div className="flex-1 overflow-y-auto overflow-x-hidden pt-10 pb-6 flex flex-col relative">
+
+              {/* ========================================================
+                  SCREEN 0: LOGIN SCREEN
+              ======================================================== */}
+              {currentScreen === 'LOGIN' && (
+                <div className="flex-1 flex flex-col px-7 pt-4 pb-4 justify-between">
+                  <div className="flex justify-end">
+                    <button 
+                      onClick={() => setCurrentScreen('HOME')}
+                      className="text-xs px-3 py-1 rounded-md border border-[#9fe800]/50 text-[#9fe800] hover:bg-[#9fe800]/10 transition-colors"
+                    >
+                      skip
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col items-center my-6">
+                    <BrandLogo size={84} />
+                  </div>
+
+                  {/* Form Inputs */}
+                  <div className="space-y-3.5">
+                    <input 
+                      type="email"
+                      placeholder="Enter email address"
+                      className="w-full h-13 px-4 rounded-full bg-neutral-900/90 border border-neutral-800 text-sm focus:outline-none focus:border-[#9fe800] transition-colors"
+                    />
+                    
+                    <div className="relative">
+                      <input 
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Enter password"
+                        className="w-full h-13 px-4 pr-11 rounded-full bg-neutral-900/90 border border-neutral-800 text-sm focus:outline-none focus:border-[#9fe800] transition-colors"
+                      />
+                      <button 
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-300"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+
+                    <div className="flex justify-between items-center text-xs px-1 text-neutral-400">
+                      <button 
+                        onClick={() => {
+                          setEmailError('');
+                          setEmailTouched(false);
+                          setCodeError('');
+                          setIsCodeVerified(false);
+                          setShowSignUpSheet(true);
+                        }}
+                        className="underline hover:text-white transition-colors"
+                      >
+                        Sign Up
+                      </button>
+                      <button 
+                        onClick={() => showToast('Password reset link sent to registered email', 'info')}
+                        className="hover:text-white transition-colors"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+
+                    <button 
+                      onClick={() => {
+                        showToast(
+                          keepSignedIn 
+                            ? 'Logged in (Session auto-renew enabled)' 
+                            : 'Logged in successfully', 
+                          'success'
+                        );
+                        setCurrentScreen('HOME');
+                      }}
+                      className="w-full h-12 bg-[#a3e635] text-black font-semibold rounded-full mt-2 hover:bg-[#84cc16] active:scale-[0.98] transition-all shadow-[0_4px_16px_rgba(163,230,53,0.3)]"
+                    >
+                      Log in
+                    </button>
+
+                    <div className="space-y-1.5 pt-1">
+                      <label className="flex items-center space-x-2 text-[11px] text-neutral-400 cursor-pointer">
+                        <input 
+                          type="checkbox" 
+                          checked={keepSignedIn}
+                          onChange={(e) => setKeepSignedIn(e.target.checked)}
+                          className="rounded accent-[#a3e635] bg-neutral-900 border-neutral-700" 
+                        />
+                        <span>Keep me signed in (Auto-renew session)</span>
+                      </label>
+                      <label className="flex items-center space-x-2 text-[11px] text-neutral-500 cursor-pointer">
+                        <input type="checkbox" defaultChecked className="rounded accent-[#a3e635] bg-neutral-900 border-neutral-700" />
+                        <span>I agree to the <span className="underline">Terms of Service & Privacy Policy</span></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Third Party Login Buttons */}
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-1 h-[1px] bg-neutral-800" />
+                      <span className="text-xs text-neutral-600 font-medium">or</span>
+                      <div className="flex-1 h-[1px] bg-neutral-800" />
+                    </div>
+
+                    <button 
+                      onClick={() => handleThirdPartyAuth('Apple')}
+                      className="w-full h-12 rounded-full border border-neutral-700/80 bg-neutral-900/50 flex items-center justify-center space-x-2 text-xs font-medium hover:bg-neutral-800 transition-colors"
+                    >
+                      <svg className="w-4 h-4 fill-current" viewBox="0 0 170 170">
+                        <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.08-7.85-8.1-12.48-15.06-6.19-9.35-11.02-20.08-14.49-32.2-3.47-12.12-5.21-23.51-5.21-34.17 0-15.52 3.86-28.09 11.59-37.71 7.73-9.62 17.5-14.51 29.31-14.67 4.7 0 9.87 1.15 15.51 3.44 5.64 2.29 9.38 3.5 11.22 3.64 1.48-.14 5.4-1.41 11.77-3.81 6.37-2.4 11.83-3.44 16.39-3.12 12.08.64 21.84 5.16 29.28 13.56-10.59 6.43-15.78 15.42-15.57 26.97.22 9.04 3.68 16.71 10.38 23.01 6.7 6.3 14.69 10.02 23.97 11.16-2.02 6.09-4.52 12.44-7.51 19.06zM119.22 33.15c0-7.23 2.63-14.04 7.89-20.43 5.26-6.39 11.77-10.46 19.53-12.22-.11 1.28-.21 2.34-.32 3.18-.53 6.9-3.32 13.5-8.38 19.8-5.06 6.3-11.53 10.29-19.41 11.97-.22-.75-.31-1.52-.31-2.3z" />
+                      </svg>
+                      <span>Continue with Apple</span>
+                    </button>
+
+                    <button 
+                      onClick={() => handleThirdPartyAuth('Google')}
+                      className="w-full h-12 rounded-full border border-neutral-700/80 bg-neutral-900/50 flex items-center justify-center space-x-2 text-xs font-medium hover:bg-neutral-800 transition-colors"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                      </svg>
+                      <span>Continue with Google</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* ========================================================
+                  SCREEN 1 (COMPRESSED SINGLE PAGE):
+                  USERNAME + PASSWORD + COUNTRY / REGION -> DIRECT TO HOME
+              ======================================================== */}
+              {currentScreen === 'STEP_ACCOUNT' && (
+                <div className="flex-1 flex flex-col justify-between px-6 pt-2 pb-4">
+                  <div>
+                    <div className="flex items-center justify-between pb-3">
+                      <button 
+                        onClick={() => setCurrentScreen('LOGIN')}
+                        className="p-1 -ml-1 text-white hover:text-[#9fe800]"
+                      >
+                        <ChevronLeft className="w-6 h-6" />
+                      </button>
+                      <span className="text-sm font-semibold tracking-wide">Sign Up</span>
+                      <div className="w-6" />
+                    </div>
+
+                    {/* Progress bar: Final Step (100%) */}
+                    <div className="w-full bg-neutral-800 h-1 rounded-full mb-7 overflow-hidden">
+                      <div className="bg-[#a3e635] h-full w-full transition-all duration-300" />
+                    </div>
+
+                    <h1 className="text-2xl font-bold tracking-tight mb-1.5">Set up your account</h1>
+                    <p className="text-xs text-neutral-400 mb-6">
+                      Complete these 3 quick details to jump straight into the action.
+                    </p>
+
+                    <div className="space-y-4">
+                      {/* 1. Username */}
+                      <div>
+                        <label className="block text-xs font-medium text-neutral-400 mb-1.5 px-1">
+                          Username
+                        </label>
+                        <input 
+                          type="text"
+                          value={username}
+                          onChange={(e) => {
+                            setUsername(e.target.value);
+                            if (usernameBlurred) setUsernameBlurred(false);
+                          }}
+                          onBlur={handleUsernameBlur}
+                          placeholder="Create a username"
+                          className={`w-full h-13 px-4 rounded-xl bg-neutral-950 border text-sm focus:outline-none transition-colors ${
+                            shakeUsername ? 'animate-input-shake' : ''
+                          } ${
+                            usernameBlurred && !usernameRules.allValid
+                              ? 'border-rose-500/80 focus:border-rose-500'
+                              : 'border-neutral-800 focus:border-[#a3e635]'
+                          }`}
+                        />
+                        <div className="mt-2 text-[11px] space-y-0.5 px-1">
+                          <p className={`transition-colors duration-200 ${getRuleColorClass(usernameRules.lenValid)}`}>
+                            • Must be within 3-15 characters
+                          </p>
+                          <p className={`transition-colors duration-200 ${getRuleColorClass(usernameRules.lettersValid)}`}>
+                            • Must contain at least 3 letters
+                          </p>
+                          <p className={`transition-colors duration-200 ${getRuleColorClass(usernameRules.charsetValid)}`}>
+                            • Only letters and numbers allowed (case-insensitive)
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* 2. Password */}
+                      <div>
+                        <label className="block text-xs font-medium text-neutral-400 mb-1.5 px-1">
+                          Password
+                        </label>
+                        <div className="relative">
+                          <input 
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              if (passwordBlurred) setPasswordBlurred(false);
+                            }}
+                            onBlur={() => {
+                              if (password.length > 0 && password.length < 6) {
+                                setPasswordBlurred(true);
+                              }
+                            }}
+                            placeholder="Password (6+ characters)"
+                            className={`w-full h-13 px-4 pr-11 rounded-xl bg-neutral-950 border text-sm focus:outline-none transition-colors ${
+                              passwordBlurred && password.length < 6
+                                ? 'border-rose-500/80 focus:border-rose-500'
+                                : 'border-neutral-800 focus:border-[#a3e635]'
+                            }`}
+                          />
+                          <button 
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-300"
+                          >
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                        <p className={`mt-1.5 text-[11px] px-1 transition-colors ${
+                          password.length >= 6
+                            ? 'text-lime-400'
+                            : passwordBlurred
+                            ? 'text-rose-400'
+                            : 'text-neutral-400'
+                        }`}>
+                          • At least 6 characters
+                        </p>
+                      </div>
+
+                      {/* 3. Country / Region */}
+                      <div>
+                        <label className="block text-xs font-medium text-neutral-400 mb-1.5 px-1">
+                          Country / Region
+                        </label>
+                        <button 
+                          type="button"
+                          onClick={() => setShowCountryModal(true)}
+                          className={`w-full h-13 px-4 rounded-xl bg-neutral-950 border flex items-center justify-between text-sm transition-colors ${
+                            countryTouched && !country
+                              ? 'border-rose-500/80'
+                              : 'border-neutral-800 hover:border-neutral-700'
+                          }`}
+                        >
+                          <span className={country ? "text-white font-medium" : "text-neutral-500"}>
+                            {country || "Select your country/region"}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-neutral-500" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={handleCompleteAccountSetup}
+                    className={`w-full h-12 rounded-full font-semibold text-sm transition-all shadow-md mt-6 ${
+                      isAccountFormReady
+                        ? 'bg-[#a3e635] text-black hover:bg-[#84cc16] shadow-[0_4px_16px_rgba(163,230,53,0.3)]'
+                        : 'bg-neutral-600 text-neutral-300'
+                    }`}
+                  >
+                    Complete Sign Up
+                  </button>
+                </div>
+              )}
+
+              {/* ========================================================
+                  SCREEN 1-ALT: THIRD-PARTY COUNTRY SELECTOR -> DIRECT TO HOME
+              ======================================================== */}
+              {currentScreen === 'STEP_THIRD_PARTY_COUNTRY' && (
+                <div className="flex-1 flex flex-col justify-between px-6 pt-2 pb-4">
+                  <div>
+                    <div className="flex items-center justify-between pb-3">
+                      <button 
+                        onClick={() => setCurrentScreen('LOGIN')}
+                        className="p-1 -ml-1 text-white hover:text-[#9fe800]"
+                      >
+                        <ChevronLeft className="w-6 h-6" />
+                      </button>
+                      <span className="text-sm font-semibold tracking-wide">Sign Up</span>
+                      <div className="w-6" />
+                    </div>
+
+                    <div className="w-full bg-neutral-800 h-1 rounded-full mb-8 overflow-hidden">
+                      <div className="bg-[#a3e635] h-full w-full transition-all duration-300" />
+                    </div>
+
+                    <h1 className="text-2xl font-bold tracking-tight mb-2">
+                      Select your country/region
+                    </h1>
+                    <p className="text-xs text-neutral-400 mb-8">
+                      One quick step before entering your Home Feed.
+                    </p>
+
+                    <button 
+                      type="button"
+                      onClick={() => setShowCountryModal(true)}
+                      className={`w-full h-13 px-4 rounded-xl bg-neutral-950 border flex items-center justify-between text-sm transition-colors ${
+                        countryTouched && !country
+                          ? 'border-rose-500/80'
+                          : 'border-neutral-800 hover:border-neutral-700'
+                      }`}
+                    >
+                      <span className="text-neutral-400">Country / Region</span>
+                      <div className="flex items-center space-x-2">
+                        <span className={country ? "text-white font-medium" : "text-neutral-600"}>
+                          {country || "Select"}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-neutral-500" />
+                      </div>
+                    </button>
+                  </div>
+
+                  <button 
+                    onClick={handleThirdPartyComplete}
+                    className={`w-full h-12 rounded-full font-semibold text-sm transition-all shadow-md ${
+                      country 
+                        ? 'bg-[#a3e635] text-black hover:bg-[#84cc16] shadow-[0_4px_16px_rgba(163,230,53,0.3)]' 
+                        : 'bg-neutral-600 text-neutral-300'
+                    }`}
+                  >
+                    Enter Home
+                  </button>
+                </div>
+              )}
+
+              {/* ========================================================
+                  SCREEN 2: APP HOME DASHBOARD
+              ======================================================== */}
+              {currentScreen === 'HOME' && (
+                <div className="absolute inset-0 z-10 bg-black flex flex-col justify-between overflow-hidden">
+                  <div className="absolute inset-0 pointer-events-none">
+                    <img 
+                      src="https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=800&q=80" 
+                      alt="Boxing Workout" 
+                      className="w-full h-full object-cover opacity-90 scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/60" />
+                  </div>
+
+                  <div className="relative z-20 pt-10 px-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1 mr-2 bg-neutral-900/80 backdrop-blur-md border border-neutral-700/60 rounded-2xl px-3.5 py-1.5 flex items-center justify-between text-xs">
+                        <span className="text-white/90 font-medium truncate max-w-[190px]">
+                          The May '26 Speed King Challe...
+                        </span>
+                        <div className="flex items-center space-x-1 shrink-0 pl-2">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                          <span className="text-[11px] text-neutral-300 font-medium">Online</span>
+                          <span className="text-[11px] text-neutral-400">3</span>
+                        </div>
+                      </div>
+
+                      <button 
+                        onClick={() => {
+                          setCurrentScreen('LOGIN');
+                          showToast('Returned to login screen for testing', 'info');
+                        }}
+                        title="Log Out / Reset"
+                        className="w-9 h-9 rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700/60 flex items-center justify-center text-white/90 hover:text-[#a3e635] transition-colors"
+                      >
+                        <SquarePen className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex justify-center mt-3">
+                      <div className="bg-black/60 backdrop-blur-md border border-neutral-700/50 rounded-2xl px-4 py-1.5 flex items-center space-x-4 shadow-xl">
+                        <div className="flex items-center space-x-2">
+                          <div className="w-5 h-4 bg-rose-600 rounded flex items-center justify-center text-[10px] text-white">
+                            🥊
+                          </div>
+                          <div className="w-3 h-3 rounded-full bg-[#a3e635] shadow-[0_0_6px_#a3e635]" />
+                          <span className="text-xl font-black text-white tracking-wider">12</span>
+                        </div>
+                        <div className="h-4 w-[1px] bg-neutral-700" />
+                        <span className="text-xl font-mono font-bold text-white tracking-wider">10:00</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="relative z-20 flex-1 flex justify-end items-end px-4 pb-2">
+                    <div className="flex flex-col items-center space-y-4 mb-2">
+                      <div className="relative mb-1">
+                        <div className="w-12 h-12 rounded-full border-2 border-white overflow-hidden bg-neutral-800 shadow-lg">
+                          <img 
+                            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80" 
+                            alt="Creator" 
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="absolute -bottom-1 -left-1 w-5 h-3.5 rounded-xs overflow-hidden border border-white/80 shadow">
+                          <svg viewBox="0 0 7410 3900" className="w-full h-full">
+                            <rect width="7410" height="3900" fill="#b22234"/>
+                            <path d="M0,450H7410M0,1050H7410M0,1650H7410M0,2250H7410M0,2850H7410M0,3450H7410" stroke="#fff" strokeWidth="300"/>
+                            <rect width="2964" height="2100" fill="#3c3b6e"/>
+                          </svg>
+                        </div>
+                        <button className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#a3e635] text-black flex items-center justify-center font-bold text-xs shadow hover:scale-110 transition-transform">
+                          <Plus className="w-3 h-3 stroke-[3]" />
+                        </button>
+                      </div>
+
+                      <button 
+                        onClick={() => {
+                          setIsLiked(!isLiked);
+                          showToast(isLiked ? 'Unliked' : 'Liked post!', 'success');
+                        }}
+                        className="flex flex-col items-center group cursor-pointer"
+                      >
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-xs group-hover:scale-110 transition-transform">
+                          <Heart className={`w-7 h-7 drop-shadow-md ${isLiked ? 'text-rose-500 fill-rose-500' : 'text-white'}`} />
+                        </div>
+                        <span className="text-[11px] font-medium text-white/95 mt-0.5 shadow-xs">Like</span>
+                      </button>
+
+                      <button 
+                        onClick={() => showToast('Comments section opened', 'info')}
+                        className="flex flex-col items-center group cursor-pointer"
+                      >
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-xs group-hover:scale-110 transition-transform">
+                          <MessageSquare className="w-7 h-7 text-white drop-shadow-md" />
+                        </div>
+                        <span className="text-[11px] font-medium text-white/95 mt-0.5 shadow-xs">Comment</span>
+                      </button>
+
+                      <button 
+                        onClick={() => {
+                          setIsSaved(!isSaved);
+                          showToast(isSaved ? 'Removed from saved' : 'Saved to favorites', 'success');
+                        }}
+                        className="flex flex-col items-center group cursor-pointer"
+                      >
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-xs group-hover:scale-110 transition-transform">
+                          <Bookmark className={`w-7 h-7 drop-shadow-md ${isSaved ? 'text-amber-400 fill-amber-400' : 'text-white'}`} />
+                        </div>
+                        <span className="text-[11px] font-medium text-white/95 mt-0.5 shadow-xs">Save</span>
+                      </button>
+
+                      <button 
+                        onClick={() => showToast('Share link copied to clipboard', 'success')}
+                        className="flex flex-col items-center group cursor-pointer"
+                      >
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-xs group-hover:scale-110 transition-transform">
+                          <Share2 className="w-7 h-7 text-white drop-shadow-md" />
+                        </div>
+                        <span className="text-[11px] font-medium text-white/95 mt-0.5 shadow-xs">Share</span>
+                      </button>
+
+                      <button 
+                        onClick={() => showToast('Options: Report, Mute, QR Code', 'info')}
+                        className="w-10 h-10 rounded-full flex items-center justify-center text-white/90 hover:text-white"
+                      >
+                        <MoreVertical className="w-6 h-6 drop-shadow-md" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="relative z-20 px-4 pb-2 space-y-1.5">
+                    <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-[#9fe800] to-[#00f2fe] text-black font-extrabold text-[11px] px-3 py-1 rounded-full shadow-[0_0_12px_rgba(159,232,0,0.4)]">
+                      <div className="flex items-center space-x-1">
+                        <Clock className="w-3.5 h-3.5 stroke-[2.5]" />
+                        <span>5 SEC MAX</span>
+                      </div>
+                      <span className="text-black/40 font-normal">|</span>
+                      <div className="flex items-center">
+                        <span>WEEK #123</span>
+                        <ChevronRight className="w-3.5 h-3.5 stroke-[3] ml-0.5" />
+                      </div>
+                    </div>
+
+                    <div className="text-base font-bold text-white tracking-tight flex items-center space-x-1">
+                      <span>@{username || 'RyanG'}</span>
+                      {country && (
+                        <span className="text-[11px] font-normal text-white/70 ml-1.5">• {country}</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center space-x-1.5 text-xs text-white/90">
+                      <span className="w-4 h-4 rounded-full bg-emerald-500 text-black flex items-center justify-center text-[10px] font-bold">✓</span>
+                      <span className="font-semibold">26 hits in 10 seconds</span>
+                    </div>
+
+                    <p className="text-xs text-white/80 leading-relaxed pr-12">
+                      Your team is global. Your payments should be too. Your team is global.
+                      <button 
+                        onClick={() => setShowFullCaption(!showFullCaption)}
+                        className="text-[#a3e635] ml-1.5 font-medium hover:underline inline-block"
+                      >
+                        {showFullCaption ? 'hide' : 'less'}
+                      </button>
+                    </p>
+
+                    <div className="flex items-center space-x-3 text-[11px] text-white/60 pt-0.5">
+                      <span>2025-01-04</span>
+                      <div className="flex items-center space-x-1">
+                        <MapPin className="w-3 h-3 text-white/70" />
+                        <span className="truncate max-w-[200px]">456 Innovation Drive, Suite...</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="relative z-30 bg-black/95 border-t border-neutral-800/80 px-6 pt-2 pb-5 flex items-center justify-between">
+                    <button className="flex flex-col items-center text-white">
+                      <Home className="w-6 h-6 stroke-[2.4]" />
+                    </button>
+                    <button 
+                      onClick={() => showToast('Stats view opened', 'info')}
+                      className="flex flex-col items-center text-neutral-400 hover:text-white transition-colors"
+                    >
+                      <BarChart2 className="w-6 h-6 stroke-[2]" />
+                    </button>
+                    <button 
+                      onClick={() => showToast('Speed challenge started! Ready... 3, 2, 1 🥊', 'success')}
+                      className="w-12 h-12 rounded-full border border-neutral-500 bg-neutral-900 flex items-center justify-center text-white font-extrabold text-[10px] tracking-wider hover:border-[#a3e635] hover:text-[#a3e635] active:scale-95 transition-all shadow-md"
+                    >
+                      PLAY
+                    </button>
+                    <button 
+                      onClick={() => showToast('4 unread direct messages', 'info')}
+                      className="flex flex-col items-center text-neutral-400 hover:text-white transition-colors relative"
+                    >
+                      <MessageSquare className="w-6 h-6 stroke-[2]" />
+                      <span className="absolute -top-1 -right-1.5 bg-rose-600 text-white font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center border border-black">
+                        4
+                      </span>
+                    </button>
+                    <button 
+                      onClick={() => showToast('Profile settings can be completed anytime in Profile tab', 'info')}
+                      className="flex flex-col items-center text-neutral-400 hover:text-white transition-colors"
+                    >
+                      <User className="w-6 h-6 stroke-[2]" />
+                    </button>
+                  </div>
+
+                </div>
+              )}
+
+            </div>
+
+            {/* ========================================================
+                MODAL 1: BOTTOM SIGN UP SHEET (EMAIL VERIFICATION)
+            ======================================================== */}
+            {showSignUpSheet && (
+              <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end">
+                <div className="bg-white text-black rounded-t-[36px] px-6 pt-5 pb-7 max-h-[90%] overflow-y-auto animate-in slide-in-from-bottom duration-300">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-base font-bold">Sign Up</span>
+                    <button 
+                      onClick={() => setShowSignUpSheet(false)}
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-neutral-800 hover:bg-neutral-100"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <h2 className="text-xl font-bold tracking-tight mb-5">Create your On account</h2>
+
+                  {/* Email Input (onBlur / Send Code validation) */}
+                  <div className="mb-4">
+                    <label className="text-xs text-neutral-500 font-medium block mb-1">Email</label>
+                    <div className="relative">
+                      <input 
+                        type="email"
+                        value={email}
+                        onChange={(e) => handleEmailChange(e.target.value)}
+                        onBlur={handleEmailBlur}
+                        placeholder="Enter your email"
+                        className={`w-full py-2 border-b text-sm focus:outline-none font-medium pr-8 transition-colors ${
+                          emailError 
+                            ? 'border-rose-500 text-rose-900' 
+                            : 'border-neutral-300 focus:border-black'
+                        }`}
+                      />
+                      {email && !checkEmailFormat(email) && (
+                        <Check className="w-4 h-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
+                      )}
+                    </div>
+                    {emailError && (
+                      <p className="text-[11px] text-rose-600 mt-1 font-medium">{emailError}</p>
+                    )}
+                  </div>
+
+                  {/* Verification Code Input (Verify first, click Continue to proceed) */}
+                  <div className="mb-4">
+                    <label className="text-xs text-neutral-500 font-medium block mb-1">code</label>
+                    <div className={`flex items-center justify-between border-b transition-colors ${
+                      codeError 
+                        ? 'border-rose-500' 
+                        : isCodeVerified 
+                        ? 'border-emerald-600' 
+                        : 'border-neutral-300 focus-within:border-black'
+                    }`}>
+                      <div className="flex items-center w-1/2">
+                        <input 
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={code}
+                          onChange={(e) => handleCodeChange(e.target.value)}
+                          placeholder="6-digit code"
+                          className="w-full py-2 text-sm tracking-wider font-semibold focus:outline-none"
+                        />
+                        {isVerifyingCode && (
+                          <Loader2 className="w-4 h-4 text-neutral-400 animate-spin shrink-0 mr-2" />
+                        )}
+                        {!isVerifyingCode && isCodeVerified && (
+                          <Check className="w-4 h-4 text-emerald-600 shrink-0 mr-2" />
+                        )}
+                      </div>
+                      <button 
+                        type="button"
+                        onClick={handleSendCode}
+                        disabled={countdown > 0}
+                        className={`text-xs font-semibold ${
+                          countdown > 0 
+                            ? 'text-neutral-400 cursor-not-allowed' 
+                            : 'text-[#4d7c0f] hover:text-[#3f6212]'
+                        }`}
+                      >
+                        {countdown > 0 ? `Send Code (${countdown})` : 'Send Code'}
+                      </button>
+                    </div>
+
+                    {codeError ? (
+                      <p className="text-[11px] text-rose-600 mt-1 font-medium">{codeError}</p>
+                    ) : isCodeVerified ? (
+                      <p className="text-[11px] text-emerald-600 mt-1 font-medium">Verification code verified</p>
+                    ) : (
+                      codeSent && (
+                        <span className="text-[10px] text-neutral-400 mt-1 block">
+                          Hint: Use code <strong className="text-neutral-700">212145</strong> or <strong className="text-neutral-700">123456</strong>
+                        </span>
+                      )
+                    )}
+                  </div>
+
+                  <label className="flex items-start space-x-2.5 text-[11px] text-neutral-700 cursor-pointer mb-2">
+                    <input 
+                      type="checkbox" 
+                      checked={agreedToTerms} 
+                      onChange={(e) => setAgreedToTerms(e.target.checked)}
+                      className="rounded mt-0.5 accent-black" 
+                    />
+                    <span className="font-semibold">Sign up for email updates from TekXYZ</span>
+                  </label>
+
+                  <p className="text-[10px] text-neutral-500 mb-6 pl-6">
+                    I agree to the <span className="underline">Terms of Service & Privacy Policy</span>
+                  </p>
+
+                  <button 
+                    onClick={handleVerifyAndContinue}
+                    disabled={isVerifyingCode}
+                    className={`w-full h-12 rounded-full font-semibold text-sm transition-all mb-4 ${
+                      email && code.length === 6 && !isVerifyingCode && !codeError
+                        ? 'bg-[#a3e635] text-black hover:bg-[#84cc16]' 
+                        : 'bg-neutral-300 text-neutral-600'
+                    }`}
+                  >
+                    {isVerifyingCode ? 'Verifying...' : 'Continue'}
+                  </button>
+
+                  <div className="space-y-2.5 pt-1">
+                    <button 
+                      onClick={() => handleThirdPartyAuth('Apple')}
+                      className="w-full h-11 rounded-full border border-neutral-300 flex items-center justify-center space-x-2 text-xs font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
+                    >
+                      <svg className="w-4 h-4 fill-current" viewBox="0 0 170 170">
+                        <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.08-7.85-8.1-12.48-15.06-6.19-9.35-11.02-20.08-14.49-32.2-3.47-12.12-5.21-23.51-5.21-34.17 0-15.52 3.86-28.09 11.59-37.71 7.73-9.62 17.5-14.51 29.31-14.67 4.7 0 9.87 1.15 15.51 3.44 5.64 2.29 9.38 3.5 11.22 3.64 1.48-.14 5.4-1.41 11.77-3.81 6.37-2.4 11.83-3.44 16.39-3.12 12.08.64 21.84 5.16 29.28 13.56-10.59 6.43-15.78 15.42-15.57 26.97.22 9.04 3.68 16.71 10.38 23.01 6.7 6.3 14.69 10.02 23.97 11.16-2.02 6.09-4.52 12.44-7.51 19.06z" />
+                      </svg>
+                      <span>Continue with Apple</span>
+                    </button>
+
+                    <button 
+                      onClick={() => handleThirdPartyAuth('Google')}
+                      className="w-full h-11 rounded-full border border-neutral-300 flex items-center justify-center space-x-2 text-xs font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                      </svg>
+                      <span>Continue with Google</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================
+                MODAL 2: SEARCHABLE COUNTRY SELECTOR SHEET
+            ======================================================== */}
+            {showCountryModal && (
+              <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-xs flex flex-col justify-end">
+                <div className="bg-white text-black rounded-t-[36px] pt-4 pb-6 h-[85%] flex flex-col animate-in slide-in-from-bottom duration-300">
+                  <div className="flex items-center justify-between px-6 mb-3">
+                    <button 
+                      onClick={() => setShowCountryModal(false)}
+                      className="w-7 h-7 rounded-full bg-neutral-200 flex items-center justify-center text-neutral-600 hover:bg-neutral-300"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <div className="w-10 h-1 bg-neutral-300 rounded-full" />
+                    <div className="w-7" />
+                  </div>
+
+                  <div className="px-6 mb-3">
+                    <div className="flex items-center bg-neutral-100 rounded-2xl px-3 py-2 border border-neutral-200">
+                      <Search className="w-4 h-4 text-neutral-400 mr-2 shrink-0" />
+                      <input 
+                        type="text"
+                        value={countrySearch}
+                        onChange={(e) => setCountrySearch(e.target.value)}
+                        placeholder="Search"
+                        className="w-full bg-transparent text-sm focus:outline-none"
+                      />
+                      {countrySearch && (
+                        <button onClick={() => setCountrySearch('')}>
+                          <X className="w-3.5 h-3.5 text-neutral-400" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto px-6 divide-y divide-neutral-100">
+                    {filteredCountries.map((c) => {
+                      const isSelected = country === c;
+                      return (
+                        <div 
+                          key={c}
+                          onClick={() => {
+                            setCountry(c);
+                            setCountryTouched(false);
+                            setShowCountryModal(false);
+                          }}
+                          className="py-3.5 flex items-center justify-between cursor-pointer hover:bg-neutral-50 transition-colors"
+                        >
+                          <span className="text-sm font-medium text-neutral-800">{c}</span>
+                          <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                            isSelected 
+                              ? 'border-blue-600 bg-blue-600 text-white' 
+                              : 'border-neutral-300'
+                          }`}>
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {filteredCountries.length === 0 && (
+                      <div className="text-center py-10 text-neutral-400 text-sm">
+                        No countries matching "{countrySearch}"
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* iPhone Home Indicator */}
+            <div className="w-full flex justify-center pb-2 pt-1 pointer-events-none">
+              <div className="w-32 h-1 bg-neutral-700/80 rounded-full" />
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
