@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TekXYZ 后台管理系统 - 技能专区 Tutorials</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & Noto Sans SC -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    /* Drawer & Modal Transitions */
+    .slide-fade-enter-active,
+    .slide-fade-leave-active {
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slide-fade-enter-from,
+    .slide-fade-leave-to {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    .fade-enter-active,
+    .fade-leave-active {
+      transition: opacity 0.2s ease;
+    }
+    .fade-enter-from,
+    .fade-leave-to {
+      opacity: 0;
+    }
+    /* Phone Mockup Shadow */
+    .phone-shadow {
+      box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    /* Hide scrollbar inside mobile preview */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Subtle horizontal scrollbar for Academy preview tracks */
+    .preview-track-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .preview-track-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 9999px;
+    }
+    .preview-track-scroll::-webkit-scrollbar-thumb {
+      background: rgba(198, 248, 6, 0.35);
+      border-radius: 9999px;
+    }
+    .preview-track-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(198, 248, 6, 0.65);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500 selection:text-white overflow-hidden">
+  <div id="app" class="flex h-screen w-screen overflow-hidden">
+
+    <!-- ==================== 1. 左侧深蓝灰色侧边栏 (#1e293b) ==================== -->
+    <aside class="w-60 bg-[#1e293b] text-slate-300 flex flex-col shrink-0 select-none z-20 transition-all duration-200">
+      <!-- Logo 区域 -->
+      <div class="h-14 flex items-center px-5 border-b border-slate-700/70 bg-[#182232]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-base shadow-sm shadow-emerald-500/30">
+            Z
+          </div>
+          <span class="text-emerald-400 font-bold text-lg tracking-wide">TekXYZ</span>
+        </div>
+      </div>
+
+      <!-- 导航菜单列表 -->
+      <nav class="flex-1 overflow-y-auto sidebar-scroll py-3 px-2.5 space-y-0.5 text-[13px]">
+        <template v-for="menu in sidebarMenus" :key="menu.id">
+          <!-- 单级菜单 -->
+          <div v-if="!menu.children"
+               @click="showToast('当前原型聚焦于【技能专区 Tutorials】模块', 'info')"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 cursor-pointer transition-colors">
+            <i :data-lucide="menu.icon" class="w-4 h-4 shrink-0 opacity-80"></i>
+            <span class="truncate">{{ menu.label }}</span>
+          </div>
+
+          <!-- 可展开子菜单 -->
+          <div v-else class="space-y-0.5">
+            <div @click="menu.expanded = !menu.expanded"
+                 :class="menu.id === 'skill-zone' ? 'text-white font-medium bg-slate-800/60' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70'"
+                 class="flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors">
+              <div class="flex items-center gap-3 truncate">
+                <i :data-lucide="menu.icon" :class="menu.id === 'skill-zone' ? 'text-blue-400' : 'opacity-80'" class="w-4 h-4 shrink-0"></i>
+                <span class="truncate">{{ menu.label }}</span>
+              </div>
+              <i :data-lucide="menu.expanded ? 'chevron-up' : 'chevron-down'" class="w-3.5 h-3.5 text-slate-500"></i>
+            </div>
+
+            <!-- 子菜单项 -->
+            <div v-show="menu.expanded" class="pl-4 pr-1 py-0.5 space-y-0.5">
+              <div v-for="sub in menu.children" :key="sub.id"
+                   @click="handleSubMenuClick(sub)"
+                   :class="sub.active
+                     ? 'bg-blue-600 text-white font-medium shadow-sm shadow-blue-600/30'
+                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'"
+                   class="flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer transition-all text-[12.5px]">
+                <span class="w-1.5 h-1.5 rounded-full" :class="sub.active ? 'bg-white' : 'bg-slate-600'"></span>
+                <span class="truncate">{{ sub.label }}</span>
+              </div>
+            </div>
+          </div>
+        </template>
+      </nav>
+    </aside>
+
+    <!-- ==================== 2. 右侧主内容区 ==================== -->
+    <div class="flex-1 flex flex-col min-w-0 bg-[#f1f5f9] overflow-hidden">
+
+      <!-- 顶部白色 Header -->
+      <header class="bg-white border-b border-slate-200 shrink-0 z-10">
+        <!-- 面包屑与用户信息 -->
+        <div class="h-13 px-6 py-2.5 flex items-center justify-between border-b border-slate-100">
+          <div class="flex items-center gap-3 text-xs text-slate-500">
+            <button class="p-1.5 rounded-md hover:bg-slate-100 text-slate-500">
+              <i data-lucide="panel-left" class="w-4 h-4"></i>
+            </button>
+            <nav class="flex items-center gap-1.5">
+              <span class="hover:text-slate-800 cursor-pointer">dashboard</span>
+              <span class="text-slate-300">/</span>
+              <span class="hover:text-slate-800 cursor-pointer">技能专区</span>
+              <span class="text-slate-300">/</span>
+              <span class="text-slate-800 font-medium">技能专区 Tutorials</span>
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button @click="openHomepageManager()" class="hidden sm:flex items-center gap-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-full transition-colors">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>技能首页已推 {{ homepageRecommendedList.length }} 条</span>
+            </button>
+            <div class="flex items-center gap-2 text-slate-400">
+              <button class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+              <button class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="moon" class="w-4 h-4"></i></button>
+            </div>
+            <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+              <div class="w-7 h-7 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 font-bold text-xs overflow-hidden">
+                <img src="https://placehold.co/64x64/fef3c7/b45309?text=Admin" alt="Avatar" class="w-full h-full object-cover" />
+              </div>
+              <span class="text-xs font-medium text-slate-700">上午愉快</span>
+              <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 font-medium">超级管理员</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 多标签页栏 -->
+        <div class="px-6 py-1.5 flex items-center gap-2 bg-slate-50/70">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs text-slate-600 bg-white border border-slate-200 cursor-pointer hover:bg-slate-50">
+            首页
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium text-white bg-blue-500 shadow-sm cursor-pointer">
+            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+            技能专区 Tutorials
+            <i data-lucide="x" class="w-3 h-3 ml-1 opacity-80 hover:opacity-100"></i>
+          </span>
+        </div>
+      </header>
+
+      <!-- 主内容滚动容器 -->
+      <main class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+
+        <!-- ==================== 顶部筛选条件卡片 ==================== -->
+        <section class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- 关键词（多语言名称） -->
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-slate-600 whitespace-nowrap">关键词</label>
+              <div class="relative">
+                <input v-model.trim="filters.keyword"
+                       @keyup.enter="applyFilters"
+                       type="text"
+                       placeholder="多语言名称 / ID"
+                       class="w-48 sm:w-56 h-8.5 pl-3 pr-7 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all" />
+                <button v-if="filters.keyword" @click="filters.keyword = ''" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 状态下拉框（默认全部） -->
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-slate-600 whitespace-nowrap">状态</label>
+              <select v-model="filters.status"
+                      class="h-8.5 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 text-slate-700 cursor-pointer">
+                <option value="all">全部</option>
+                <option value="published">已发布</option>
+                <option value="hidden">隐藏</option>
+                <option value="draft">草稿</option>
+              </select>
+            </div>
+
+            <!-- 首页推荐状态 -->
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-slate-600 whitespace-nowrap">首页推送</label>
+              <select v-model="filters.homepageStatus"
+                      class="h-8.5 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 text-slate-700 cursor-pointer">
+                <option value="all">全部</option>
+                <option value="recommended">已推首页</option>
+                <option value="unrecommended">未推首页</option>
+              </select>
+            </div>
+
+            <!-- 发布时间双日期选择器 -->
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-slate-600 whitespace-nowrap">发布时间</label>
+              <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 h-8.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                <input v-model="filters.startDate" type="date" class="text-xs text-slate-700 focus:outline-none bg-transparent" />
+                <span class="text-slate-400 text-xs">至</span>
+                <input v-model="filters.endDate" type="date" class="text-xs text-slate-700 focus:outline-none bg-transparent" />
+              </div>
+            </div>
+
+            <!-- 查询 & 重置 -->
+            <div class="flex items-center gap-2 ml-auto sm:ml-1">
+              <button @click="applyFilters"
+                      class="h-8.5 px-4 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white text-xs font-medium rounded-lg shadow-sm shadow-blue-500/20 flex items-center gap-1.5 transition-all cursor-pointer">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span>查询</span>
+              </button>
+              <button @click="resetFilters"
+                      class="h-8.5 px-3.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 text-xs font-medium rounded-lg transition-all cursor-pointer">
+                重置
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 主表格与首页推荐双视图卡片 ==================== -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm flex flex-col">
+
+          <!-- 顶部操作工具栏 -->
+          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <!-- 左侧主操作按钮组 -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button @click="openEditorDrawer(null)"
+                      class="h-8.5 px-3.5 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded-lg shadow-sm shadow-blue-500/20 flex items-center gap-1.5 transition-all cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>新增 Tutorial</span>
+              </button>
+
+              <!-- 技能首页推荐管理入口 -->
+              <button @click="openHomepageManager()"
+                      class="h-8.5 px-3.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>技能首页推荐管理</span>
+                <span class="ml-0.5 px-1.5 py-0.2 bg-indigo-600 text-white rounded-full text-[10px]">{{ homepageRecommendedList.length }}</span>
+              </button>
+
+              <!-- 多选批量操作栏 -->
+              <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+              <button @click="batchSetHomepage(true)"
+                      :disabled="selectedIds.length === 0"
+                      :class="selectedIds.length > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 cursor-pointer' : 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'"
+                      class="h-8.5 px-3 border text-xs font-medium rounded-lg flex items-center gap-1 transition-all">
+                <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                <span>批量推送首页</span>
+              </button>
+
+              <button @click="batchUpdateStatus('hidden')"
+                      :disabled="selectedIds.length === 0"
+                      :class="selectedIds.length > 0 ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 cursor-pointer' : 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'"
+                      class="h-8.5 px-3 border text-xs font-medium rounded-lg transition-all">
+                批量隐藏
+              </button>
+
+              <button @click="batchUpdateStatus('published')"
+                      :disabled="selectedIds.length === 0"
+                      :class="selectedIds.length > 0 ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 cursor-pointer' : 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'"
+                      class="h-8.5 px-3 border text-xs font-medium rounded-lg transition-all">
+                批量发布
+              </button>
+
+              <button @click="confirmBatchDelete()"
+                      :disabled="selectedIds.length === 0"
+                      :class="selectedIds.length > 0 ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100 cursor-pointer' : 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'"
+                      class="h-8.5 px-3 border text-xs font-medium rounded-lg transition-all">
+                批量删除
+              </button>
+
+              <span v-if="selectedIds.length > 0" class="text-xs text-blue-600 font-medium bg-blue-50 px-2.5 py-1 rounded-md">
+                已选 {{ selectedIds.length }} 项
+              </span>
+            </div>
+
+            <!-- 右侧视图快捷切换 -->
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+              <button @click="activeTab = 'all'"
+                      :class="activeTab === 'all' ? 'bg-white text-slate-800 shadow-sm font-medium' : 'text-slate-500 hover:text-slate-700'"
+                      class="px-3 py-1 rounded-md transition-all cursor-pointer">
+                全部教程 ({{ filteredTutorials.length }})
+              </button>
+              <button @click="activeTab = 'homepage'"
+                      :class="activeTab === 'homepage' ? 'bg-white text-indigo-700 shadow-sm font-medium' : 'text-slate-500 hover:text-slate-700'"
+                      class="px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1">
+                <i data-lucide="star" class="w-3 h-3 text-amber-500 fill-amber-500"></i>
+                仅看已推首页 ({{ homepageRecommendedList.length }})
+              </button>
+            </div>
+          </div>
+
+          <!-- 提示条：当处于“仅看已推首页”视图时提示可拖拽排序 -->
+          <div v-if="activeTab === 'homepage'" class="bg-indigo-50/80 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between text-xs text-indigo-800">
+            <div class="flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <span>当前展示<strong>已推送至 App 技能首页</strong>的精选教程视频（共 {{ homepageRecommendedList.length }} 条）。未勾选的视频仅保留在教程库，不会占满首页。</span>
+            </div>
+            <button @click="openHomepageManager()" class="text-indigo-700 font-semibold underline hover:text-indigo-900 cursor-pointer">
+              打开排序与选片工作台 →
+            </button>
+          </div>
+
+          <!-- ==================== 数据表格 ==================== -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[1180px]">
+              <thead>
+                <tr class="bg-slate-50/90 border-b border-slate-200 text-[12px] font-semibold text-slate-600">
+                  <th class="py-3 pl-4 pr-2 w-10">
+                    <input type="checkbox"
+                           :checked="isAllSelected"
+                           @change="toggleSelectAll"
+                           class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                  </th>
+                  <th class="py-3 px-3 min-w-[210px]">名称</th>
+                  <th class="py-3 px-3 w-28">认证主体</th>
+                  <th class="py-3 px-3 w-40">教程视频封面</th>
+                  <th class="py-3 px-2 text-center w-20">播放数据</th>
+                  <th class="py-3 px-2 text-center w-16">点赞数</th>
+                  <th class="py-3 px-2 text-center w-16">收藏数</th>
+                  <th class="py-3 px-2 text-center w-16">评论数</th>
+                  <th class="py-3 px-3 w-36">
+                    <div class="flex items-center gap-1">
+                      <span>技能首页推荐</span>
+                      <span title="勾选后该教程将推送到App技能首页，并可独立排列顺序" class="text-slate-400 cursor-help">
+                        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                      </span>
+                    </div>
+                  </th>
+                  <th class="py-3 px-3 w-40">发布时间</th>
+                  <th class="py-3 px-3 w-32">状态</th>
+                  <th class="py-3 pl-3 pr-4 w-44 text-right">操作</th>
+                </tr>
+              </thead>
+
+              <tbody class="divide-y divide-slate-100 text-[13px]">
+                <tr v-if="displayedTutorials.length === 0">
+                  <td colspan="12" class="py-16 text-center text-slate-400">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                      <i data-lucide="inbox" class="w-10 h-10 text-slate-300"></i>
+                      <p class="text-sm">暂无符合条件的 Tutorial 视频</p>
+                      <button @click="resetFilters" class="text-xs text-blue-600 hover:underline mt-1">重置筛选条件</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr v-for="item in displayedTutorials" :key="item.id"
+                    :class="selectedIds.includes(item.id) ? 'bg-blue-50/40' : 'hover:bg-slate-50/80'"
+                    class="transition-colors group">
+                  <!-- 1. 多选框 -->
+                  <td class="py-3 pl-4 pr-2">
+                    <input type="checkbox"
+                           :value="item.id"
+                           v-model="selectedIds"
+                           class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                  </td>
+
+                  <!-- 2. 名称 & ID -->
+                  <td class="py-3 px-3">
+                    <div class="flex flex-col gap-0.5">
+                      <span @click="openEditorDrawer(item)"
+                            class="font-medium text-blue-600 hover:text-blue-700 hover:underline cursor-pointer line-clamp-1">
+                        {{ item.titles.en }}
+                      </span>
+                      <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                        <span>ID: {{ item.id }}</span>
+                        <span v-if="item.enabledLangs.length > 1" class="px-1.5 py-0.2 bg-slate-100 text-slate-500 rounded">
+                          {{ item.enabledLangs.length }}语言
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 3. 认证主体 -->
+                  <td class="py-3 px-3 text-slate-700 font-medium text-xs">
+                    {{ item.creator }}
+                  </td>
+
+                  <!-- 4. 教程视频封面 -->
+                  <td class="py-3 px-3">
+                    <div @click="openPreviewOnlyModal(item)"
+                         title="点击预览视频与移动端效果"
+                         class="relative w-[112px] h-[63px] rounded-lg bg-slate-900 overflow-hidden border border-slate-200/80 flex items-center justify-center cursor-pointer group/cover shadow-xs">
+                      <img :src="item.coverUrl"
+                           :alt="item.titles.en"
+                           class="w-full h-full object-contain transition-transform duration-300 group-hover/cover:scale-105" />
+
+                      <span :class="item.aspectRatio === '9:16' ? 'bg-purple-600/90 text-white' : 'bg-sky-600/90 text-white'"
+                            class="absolute top-1 left-1 px-1 py-0.2 rounded text-[9px] font-semibold leading-tight backdrop-blur-xs">
+                        {{ item.aspectRatio === '9:16' ? '竖 9:16' : '横 16:9' }}
+                      </span>
+
+                      <span class="absolute bottom-1 right-1 px-1.5 py-0.2 rounded bg-black/80 text-white text-[10px] font-medium leading-tight">
+                        {{ item.duration }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <!-- 5~8. 互动数据 -->
+                  <td class="py-3 px-2 text-center text-slate-600 text-xs">{{ item.views }}</td>
+                  <td class="py-3 px-2 text-center text-slate-600 text-xs">{{ item.likes }}</td>
+                  <td class="py-3 px-2 text-center text-slate-600 text-xs">{{ item.favorites }}</td>
+                  <td class="py-3 px-2 text-center text-slate-600 text-xs">{{ item.comments }}</td>
+
+                  <!-- 9. 技能首页推荐 -->
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-2">
+                      <button @click="toggleHomepageRecommend(item)"
+                              :disabled="item.status !== 'published' && !item.isHomepage"
+                              :title="item.status !== 'published' ? '仅已发布状态的视频可推送至首页' : '点击切换是否推送到技能首页'"
+                              :class="[
+                                item.isHomepage ? 'bg-indigo-600' : 'bg-slate-200',
+                                item.status !== 'published' && !item.isHomepage ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                              ]"
+                              class="relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out">
+                        <span :class="item.isHomepage ? 'translate-x-4' : 'translate-x-0'"
+                              class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out"></span>
+                      </button>
+
+                      <div v-if="item.isHomepage" class="flex items-center gap-1">
+                        <span @click="openHomepageManager()"
+                              title="点击前往首页推荐管理调整顺序"
+                              class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold cursor-pointer hover:bg-indigo-100">
+                          #{{ getHomepageRank(item.id) }}
+                        </span>
+                      </div>
+                      <span v-else class="text-[11px] text-slate-400">未推送</span>
+                    </div>
+                  </td>
+
+                  <!-- 10. 发布时间 -->
+                  <td class="py-3 px-3 text-xs text-slate-500 font-mono">
+                    {{ item.publishedAt || '—' }}
+                  </td>
+
+                  <!-- 11. 状态下拉框 -->
+                  <td class="py-3 px-3">
+                    <div class="relative inline-block">
+                      <select :value="item.status"
+                              @change="handleStatusDropdownChange(item, $event)"
+                              :class="{
+                                'bg-emerald-50 text-emerald-700 border-emerald-200': item.status === 'published',
+                                'bg-amber-50 text-amber-700 border-amber-200': item.status === 'hidden',
+                                'bg-slate-100 text-slate-600 border-slate-200': item.status === 'draft'
+                              }"
+                              class="appearance-none h-7 pl-2.5 pr-6 rounded-md border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all">
+                        <option value="published" class="bg-white text-emerald-700">● 已发布</option>
+                        <option value="hidden" class="bg-white text-amber-700">● 隐藏</option>
+                        <option value="draft" class="bg-white text-slate-600">● 草稿</option>
+                        <option disabled class="bg-slate-100 text-slate-400">──────────</option>
+                        <option value="delete" class="bg-white text-rose-600 font-semibold">🗑 删除该视频</option>
+                      </select>
+                      <i data-lucide="chevron-down"
+                         :class="{
+                           'text-emerald-600': item.status === 'published',
+                           'text-amber-600': item.status === 'hidden',
+                           'text-slate-500': item.status === 'draft'
+                         }"
+                         class="w-3.5 h-3.5 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                  </td>
+
+                  <!-- 12. 操作 -->
+                  <td class="py-3 pl-3 pr-4 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button @click="openPreviewOnlyModal(item)"
+                              class="px-2.5 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-600 border border-sky-200/70 text-xs font-medium transition-colors cursor-pointer">
+                        视频详情
+                      </button>
+                      <button @click="openEditorDrawer(item)"
+                              class="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200/70 text-xs font-medium transition-colors cursor-pointer">
+                        编辑
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 底部页脚统计 -->
+          <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50/40 rounded-b-xl">
+            <div>
+              共 <span class="font-semibold text-slate-700">{{ displayedTutorials.length }}</span> 条教程记录（其中 <span class="text-indigo-600 font-semibold">{{ homepageRecommendedList.length }}</span> 条已推送到技能首页）
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded bg-white border border-slate-200 text-slate-400">上一页</span>
+              <span class="px-2.5 py-1 rounded bg-blue-500 text-white font-medium">1</span>
+              <span class="px-2.5 py-1 rounded bg-white border border-slate-200 text-slate-400">下一页</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ====================================================================================
+         抽屉 A：技能首页推荐视频独立选取与排序管理（唯一包含 Academy 首页效果预览的入口）
+    ==================================================================================== -->
+    <transition name="fade">
+      <div v-if="homepageDrawerOpen" class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 flex justify-end" @click.self="homepageDrawerOpen = false">
+        <transition name="slide-fade">
+          <div v-if="homepageDrawerOpen" class="w-full max-w-6xl bg-white h-full shadow-2xl flex flex-col overflow-hidden">
+            <!-- 抽屉顶栏 -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white shrink-0">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                  </span>
+                  <h2 class="text-base font-bold text-slate-800">技能首页推荐管理（独立选片与排序）</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  技能本身无需繁琐分类，仅需从教程库中挑选优质视频推送至 App「技能首页」并排列展示顺序，避免全部教程堆积到首页。
+                </p>
+              </div>
+              <button @click="homepageDrawerOpen = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- 抽屉主体：三栏协作布局（左：可选教程库 | 中：已推首页排序队列 | 右：App技能首页实时预览） -->
+            <div class="flex-1 overflow-y-auto p-5 bg-slate-50/70 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+              <!-- 左栏：全部已发布教程池（勾选推送） -->
+              <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 flex flex-col overflow-hidden h-[620px]">
+                <div class="p-3.5 border-b border-slate-100 bg-slate-50/60">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-700">1. 从已发布教程中挑选</span>
+                    <span class="text-[11px] text-slate-400">共 {{ publishedPool.length }} 条已发布</span>
+                  </div>
+                  <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                    <input v-model="poolSearch"
+                           type="text"
+                           placeholder="搜索教程名称..."
+                           class="w-full h-8 pl-8 pr-3 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                  </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
+                  <div v-for="vid in filteredPublishedPool" :key="vid.id"
+                       @click="toggleHomepageRecommend(vid)"
+                       :class="vid.isHomepage ? 'bg-indigo-50/70 border-indigo-200' : 'hover:bg-slate-50 border-transparent'"
+                       class="p-2.5 rounded-lg border flex items-center gap-3 cursor-pointer transition-all">
+                    <input type="checkbox"
+                           :checked="vid.isHomepage"
+                           @click.stop="toggleHomepageRecommend(vid)"
+                           class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                    <div class="w-16 h-9 rounded bg-slate-900 overflow-hidden shrink-0 relative flex items-center justify-center">
+                      <img :src="vid.coverUrl" class="w-full h-full object-contain" />
+                      <span class="absolute bottom-0.5 right-0.5 text-[8px] bg-black/75 text-white px-1 rounded">{{ vid.aspectRatio }}</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-medium text-slate-800 truncate">{{ vid.titles.en }}</p>
+                      <p class="text-[11px] text-slate-400">ID: {{ vid.id }} · {{ vid.creator }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 中栏：已推送到技能首页的排序列表（支持拖拽 & 上下移动） -->
+              <div class="lg:col-span-4 bg-white rounded-xl border border-indigo-200 flex flex-col overflow-hidden h-[620px] shadow-xs">
+                <div class="p-3.5 border-b border-indigo-100 bg-indigo-50/60 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-bold text-indigo-900">2. 技能首页展示顺序 ({{ homepageRecommendedList.length }})</span>
+                    <p class="text-[11px] text-indigo-600/80 mt-0.5">支持拖拽卡片或点击上下箭头调整顺序</p>
+                  </div>
+                </div>
+
+                <div v-if="homepageRecommendedList.length === 0" class="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400">
+                  <i data-lucide="mouse-pointer-click" class="w-9 h-9 text-slate-300 mb-2"></i>
+                  <p class="text-xs">左侧勾选教程即可加入首页推荐列表</p>
+                </div>
+
+                <div v-else class="flex-1 overflow-y-auto p-2.5 space-y-2">
+                  <div v-for="(vid, idx) in homepageRecommendedList" :key="vid.id"
+                       draggable="true"
+                       @dragstart="onDragStart(idx)"
+                       @dragover.prevent
+                       @drop="onDrop(idx)"
+                       class="p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-2xs flex items-center gap-2.5 cursor-move transition-all group">
+                    <!-- 拖拽手柄与排名徽章 -->
+                    <div class="flex flex-col items-center justify-center w-6 shrink-0 text-slate-400 group-hover:text-indigo-600">
+                      <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                      <span class="text-[11px] font-bold text-indigo-600">#{{ idx + 1 }}</span>
+                    </div>
+
+                    <!-- 缩略图 -->
+                    <div class="w-16 h-9 rounded bg-slate-900 overflow-hidden shrink-0 relative flex items-center justify-center">
+                      <img :src="vid.coverUrl" class="w-full h-full object-contain" />
+                    </div>
+
+                    <!-- 标题 -->
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-semibold text-slate-800 truncate">{{ vid.titles.en }}</p>
+                      <span class="text-[10px] text-slate-400">{{ vid.aspectRatio === '9:16' ? '竖屏视频' : '横屏视频' }} · {{ vid.duration }}</span>
+                    </div>
+
+                    <!-- 微调按钮 & 移除 -->
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button @click="moveHomepageOrder(idx, -1)" :disabled="idx === 0"
+                              class="p-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 cursor-pointer" title="上移">
+                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button @click="moveHomepageOrder(idx, 1)" :disabled="idx === homepageRecommendedList.length - 1"
+                              class="p-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 cursor-pointer" title="下移">
+                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button @click="toggleHomepageRecommend(vid)"
+                              class="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer ml-0.5" title="移出首页">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右栏：App「Academy 技能首页」客户端高保真实时预览 -->
+              <div class="lg:col-span-4 flex flex-col items-center justify-center">
+                <div class="w-full max-w-[300px] flex items-center justify-between mb-2">
+                  <div class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Academy 首页实时预览</span>
+                  </div>
+                  <span v-if="homepageRecommendedList.length > 0"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-[#C6F806]">
+                    {{ homepageRecommendedList[0].aspectRatio === '9:16' ? '竖屏在前布局' : '横屏在前布局' }}
+                  </span>
+                </div>
+
+                <!-- 手机外壳（客户端 Academy 深色界面） -->
+                <div class="w-[296px] h-[590px] bg-[#06090E] rounded-[38px] p-2.5 phone-shadow flex flex-col border border-slate-800">
+                  <div class="bg-[#0B1016] text-white rounded-[30px] flex-1 flex flex-col overflow-hidden">
+                    <!-- 手机状态栏 -->
+                    <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] text-white font-semibold shrink-0">
+                      <span>9:41</span>
+                      <div class="w-16 h-3.5 bg-black rounded-full"></div>
+                      <div class="flex items-center gap-1">
+                        <i data-lucide="signal" class="w-3 h-3"></i>
+                        <i data-lucide="wifi" class="w-3 h-3"></i>
+                        <i data-lucide="battery-full" class="w-3.5 h-3.5"></i>
+                      </div>
+                    </div>
+
+                    <!-- Academy 顶部栏 -->
+                    <div class="px-4 pt-1 pb-2.5 flex items-center justify-between shrink-0">
+                      <h4 class="text-[18px] font-bold tracking-tight text-[#C6F806]">Academy</h4>
+                      <div class="flex items-center gap-3 text-slate-200">
+                        <div class="relative">
+                          <i data-lucide="message-square" class="w-4 h-4"></i>
+                          <span class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[8px] font-bold flex items-center justify-center">4</span>
+                        </div>
+                        <i data-lucide="square-pen" class="w-4 h-4"></i>
+                      </div>
+                    </div>
+
+                    <!-- 可滚动内容区 -->
+                    <div class="flex-1 overflow-y-auto px-3.5 pb-4 space-y-4 no-scrollbar">
+                      <!-- 1. Skills 模块 -->
+                      <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                          <div class="relative">
+                            <span class="text-[13px] font-bold text-white relative z-10">Skills</span>
+                            <span class="block h-1 w-5 bg-[#C6F806] rounded-full -mt-0.5"></span>
+                          </div>
+                          <span class="text-[11px] font-medium text-[#C6F806]">See all</span>
+                        </div>
+
+                        <div class="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+                          <div class="w-[148px] h-[126px] shrink-0 rounded-2xl p-3 flex flex-col justify-between bg-gradient-to-br from-[#34D399] via-[#14B8A6] to-[#2563EB] relative overflow-hidden shadow-md">
+                            <div>
+                              <p class="text-[13px] font-bold italic text-white leading-tight truncate">Punches</p>
+                              <p class="text-[9px] text-white/80 truncate mt-0.5">Punching Skills</p>
+                              <p class="text-[9px] text-white/90 font-medium mt-1">17 skills</p>
+                            </div>
+                            <div class="flex items-center -space-x-2">
+                              <img src="https://placehold.co/48x48/0f172a/38bdf8?text=1" class="w-7 h-7 rounded-full border-2 border-white/80 object-cover" />
+                              <img src="https://placehold.co/48x48/1e293b/34d399?text=2" class="w-7 h-7 rounded-full border-2 border-white/80 object-cover" />
+                              <img src="https://placehold.co/48x48/334155/facc15?text=3" class="w-7 h-7 rounded-full border-2 border-white/80 object-cover" />
+                            </div>
+                          </div>
+
+                          <div class="w-[148px] h-[126px] shrink-0 rounded-2xl p-3 flex flex-col justify-between bg-gradient-to-br from-[#2DD4BF] via-[#0284C7] to-[#1D4ED8] relative overflow-hidden shadow-md">
+                            <div>
+                              <p class="text-[13px] font-bold italic text-white leading-tight truncate">Elbows</p>
+                              <p class="text-[9px] text-white/80 truncate mt-0.5">Elbow Strikes</p>
+                              <p class="text-[9px] text-white/90 font-medium mt-1">15 skills</p>
+                            </div>
+                            <div class="flex items-center -space-x-2">
+                              <img src="https://placehold.co/48x48/0f172a/f43f5e?text=1" class="w-7 h-7 rounded-full border-2 border-white/80 object-cover" />
+                              <img src="https://placehold.co/48x48/1e293b/a855f7?text=2" class="w-7 h-7 rounded-full border-2 border-white/80 object-cover" />
+                              <img src="https://placehold.co/48x48/334155/38bdf8?text=3" class="w-7 h-7 rounded-full border-2 border-white/80 object-cover" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 2. Tutorials 模块（客户端实际效果：首屏三卡 + 后续全部往右连续横向排列滚动） -->
+                      <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                          <div class="relative">
+                            <span class="text-[13px] font-bold text-white relative z-10">Tutorials</span>
+                            <span class="block h-1 w-6 bg-[#C6F806] rounded-full -mt-0.5"></span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <span v-if="homepageRecommendedList.length > 3" class="text-[9.5px] text-slate-400">
+                              右滑看全部 →
+                            </span>
+                            <span class="text-[11px] font-medium text-[#C6F806]">See all</span>
+                          </div>
+                        </div>
+
+                        <div v-if="homepageRecommendedList.length === 0" class="py-10 rounded-2xl bg-slate-900/80 border border-slate-800 text-center text-slate-500 text-xs">
+                          请在左侧勾选要推送的教程视频
+                        </div>
+
+                        <!-- 横向连续排列容器 -->
+                        <div v-else ref="tutorialsHorizontalTrack" class="flex items-stretch gap-2 overflow-x-auto pb-1.5 preview-track-scroll">
+
+                          <!-- 情景 A：首位为竖屏 (9:16) -->
+                          <template v-if="homepageRecommendedList[0].aspectRatio === '9:16'">
+                            <div class="w-[248px] shrink-0 grid grid-cols-12 gap-2 h-[206px]">
+                              <div class="col-span-6 h-full rounded-[14px] overflow-hidden relative bg-slate-800 group">
+                                <img :src="homepageRecommendedList[0].coverUrl" class="w-full h-full object-cover" />
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                                <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[#C6F806] text-[8px] font-bold">#1</span>
+                                <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1.5">
+                                  <p class="text-[10.5px] font-bold text-white leading-tight line-clamp-2 flex-1">
+                                    {{ homepageRecommendedList[0].titles.en }}
+                                  </p>
+                                  <span class="w-6 h-6 rounded-full bg-black/55 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                                    <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div class="col-span-6 h-full flex flex-col gap-2">
+                                <div v-for="(slotIdx, loopI) in [1, 2]" :key="loopI"
+                                     class="flex-1 rounded-[14px] overflow-hidden relative bg-slate-800">
+                                  <template v-if="homepageRecommendedList[slotIdx]">
+                                    <img :src="homepageRecommendedList[slotIdx].coverUrl" class="w-full h-full object-cover" />
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[#C6F806] text-[8px] font-bold">#{{ slotIdx + 1 }}</span>
+                                    <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1.5">
+                                      <p class="text-[10px] font-bold text-white leading-tight line-clamp-2 flex-1">
+                                        {{ homepageRecommendedList[slotIdx].titles.en }}
+                                      </p>
+                                      <span class="w-5 h-5 rounded-full bg-black/55 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                                        <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                                      </span>
+                                    </div>
+                                  </template>
+                                  <div v-else class="w-full h-full border border-dashed border-slate-700 flex items-center justify-center text-[10px] text-slate-500">
+                                    待选第 {{ slotIdx + 1 }} 位
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+
+                          <!-- 情景 B：首位为横屏 (16:9) -->
+                          <template v-else>
+                            <div class="w-[248px] shrink-0 grid grid-cols-12 gap-2 h-[206px]">
+                              <div class="col-span-7 h-full flex flex-col gap-2">
+                                <div v-for="(slotIdx, loopI) in [0, 1]" :key="loopI"
+                                     class="flex-1 rounded-[14px] overflow-hidden relative bg-slate-800">
+                                  <template v-if="homepageRecommendedList[slotIdx]">
+                                    <img :src="homepageRecommendedList[slotIdx].coverUrl" class="w-full h-full object-cover" />
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[#C6F806] text-[8px] font-bold">#{{ slotIdx + 1 }}</span>
+                                    <div class="absolute bottom-2 left-2.5 right-2 flex items-end justify-between gap-1.5">
+                                      <p class="text-[10.5px] font-bold text-white leading-tight line-clamp-2 flex-1">
+                                        {{ homepageRecommendedList[slotIdx].titles.en }}
+                                      </p>
+                                      <span class="w-6 h-6 rounded-full bg-black/55 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                                        <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                                      </span>
+                                    </div>
+                                  </template>
+                                  <div v-else class="w-full h-full border border-dashed border-slate-700 flex items-center justify-center text-[10px] text-slate-500">
+                                    待选第 {{ slotIdx + 1 }} 位
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="col-span-5 h-full rounded-[14px] overflow-hidden relative bg-slate-800">
+                                <template v-if="homepageRecommendedList[2]">
+                                  <img :src="homepageRecommendedList[2].coverUrl" class="w-full h-full object-cover" />
+                                  <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                                  <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[#C6F806] text-[8px] font-bold">#3</span>
+                                  <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1">
+                                    <p class="text-[10px] font-bold text-white leading-tight line-clamp-2 flex-1">
+                                      {{ homepageRecommendedList[2].titles.en }}
+                                    </p>
+                                    <span class="w-5 h-5 rounded-full bg-black/55 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                                      <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                                    </span>
+                                  </div>
+                                </template>
+                                <div v-else class="w-full h-full border border-dashed border-slate-700 flex items-center justify-center text-[10px] text-slate-500 text-center px-1">
+                                  待选第 3 位
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+
+                          <!-- 第4条及之后的更多首页推送视频 -->
+                          <div v-for="(vid, extraIdx) in homepageRecommendedList.slice(3)"
+                               :key="vid.id"
+                               :class="vid.aspectRatio === '9:16' ? 'w-[116px]' : 'w-[144px]'"
+                               class="h-[206px] shrink-0 rounded-[14px] overflow-hidden relative bg-slate-800">
+                            <img :src="vid.coverUrl" class="w-full h-full object-cover" />
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[#C6F806] text-[8px] font-bold">
+                              #{{ extraIdx + 4 }}
+                            </span>
+                            <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1.5">
+                              <p class="text-[10px] font-bold text-white leading-tight line-clamp-2 flex-1">
+                                {{ vid.titles.en }}
+                              </p>
+                              <span class="w-5 h-5 rounded-full bg-black/55 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                                <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                              </span>
+                            </div>
+                          </div>
+
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 抽屉底栏 -->
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between shrink-0">
+              <span class="text-xs text-slate-500">提示：所有调整已实时同步至技能首页推荐队列（超过首屏后可横向左右滑动预览）</span>
+              <button @click="homepageDrawerOpen = false; showToast('技能首页推荐配置已保存生效', 'success')"
+                      class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm cursor-pointer">
+                完成并应用
+              </button>
+            </div>
+          </div>
+        </transition>
+      </div>
+    </transition>
+
+    <!-- ====================================================================================
+         抽屉 B：新增 / 编辑 Tutorial 分步弹窗 + 移动端实时预览（详情页效果 vs Tutorials 列表页瀑布流）
+    ==================================================================================== -->
+    <transition name="fade">
+      <div v-if="editorDrawerOpen" class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 flex justify-end" @click.self="closeEditorDrawer">
+        <transition name="slide-fade">
+          <div v-if="editorDrawerOpen" class="w-full max-w-6xl bg-white h-full shadow-2xl flex flex-col overflow-hidden">
+
+            <!-- 1. 抽屉顶部栏 -->
+            <div class="px-6 py-3.5 border-b border-slate-200 flex items-center justify-between bg-white shrink-0">
+              <div class="flex items-center gap-3">
+                <h2 class="text-base font-bold text-slate-800">
+                  {{ form.id ? `编辑 Tutorial (ID: ${form.id})` : '新增 Tutorial' }}
+                </h2>
+                <span v-if="form.status === 'draft'" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-medium">草稿</span>
+                <span v-else-if="form.status === 'published'" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs font-medium">已发布</span>
+              </div>
+              <button @click="closeEditorDrawer"
+                      title="关闭窗口"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- 2. 分步指示条 -->
+            <div class="px-6 py-3 bg-slate-50 border-b border-slate-200/80 flex items-center justify-center shrink-0">
+              <div class="flex items-center gap-4 w-full max-w-lg">
+                <!-- Step 1 -->
+                <div @click="editorStep = 1" class="flex items-center gap-2 cursor-pointer">
+                  <span :class="editorStep === 1 ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-emerald-500 text-white'"
+                        class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center transition-all">
+                    <i v-if="editorStep === 2" data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span v-else>1</span>
+                  </span>
+                  <span :class="editorStep === 1 ? 'text-blue-700 font-bold' : 'text-slate-600 font-medium'" class="text-xs">
+                    编辑教程内容
+                  </span>
+                </div>
+
+                <!-- 连接线 -->
+                <div class="flex-1 h-0.5 rounded-full" :class="editorStep === 2 ? 'bg-blue-500' : 'bg-slate-200'"></div>
+
+                <!-- Step 2 -->
+                <div @click="goToPreviewStep" class="flex items-center gap-2 cursor-pointer">
+                  <span :class="editorStep === 2 ? 'bg-blue-600 text-white ring-4 ring-blue-100' : 'bg-slate-200 text-slate-500'"
+                        class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center transition-all">
+                    2
+                  </span>
+                  <span :class="editorStep === 2 ? 'text-blue-700 font-bold' : 'text-slate-500 font-medium'" class="text-xs">
+                    预览与发布确认
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. 主体区域：左侧表单 / 预览详情 + 右侧实时移动端模拟器 -->
+            <div class="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+              <!-- 左侧主区域（7列） -->
+              <div class="lg:col-span-7 overflow-y-auto p-6 space-y-6 border-r border-slate-200">
+
+                <!-- ========== STEP 1：编辑表单 ========== -->
+                <template v-if="editorStep === 1">
+                  <div class="px-3.5 py-2.5 rounded-lg bg-slate-100/80 border border-slate-200/70 flex items-center gap-2 text-xs text-slate-600">
+                    <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span>保存草稿不影响线上版本。点击“下一步”可进入预览窗口并一键发布上线。</span>
+                  </div>
+
+                  <!-- 基础信息 -->
+                  <div class="space-y-4">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-800">基础信息</h3>
+                      <p class="text-[11px] text-slate-400">认证主体与首页推送设置对所有语言生效。</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1.5">
+                          <span class="text-rose-500">*</span> 认证主体
+                        </label>
+                        <select v-model="form.creator"
+                                class="w-full h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-blue-500">
+                          <option value="TekXYZ">TekXYZ</option>
+                          <option value="TekXYZ Official Coach">TekXYZ Official Coach</option>
+                          <option value="Global Creator Lab">Global Creator Lab</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1.5">
+                          推送至技能首页
+                        </label>
+                        <div class="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between">
+                          <span class="text-xs text-slate-600">发布后自动展示在技能首页</span>
+                          <input type="checkbox" v-model="form.isHomepage" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 多语言内容配置 -->
+                  <div class="space-y-4 pt-2 border-t border-slate-100">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-800">多语言内容</h3>
+                      <p class="text-[11px] text-slate-400">每种语言分别配置教学视频、封面、名称、说明和配图。</p>
+                    </div>
+
+                    <!-- 配置语言勾选 -->
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70 flex flex-wrap items-center gap-4 text-xs">
+                      <span class="font-medium text-slate-600">配置语言：</span>
+                      <label class="inline-flex items-center gap-1.5 text-slate-800 font-medium">
+                        <input type="checkbox" checked disabled class="rounded text-blue-600" />
+                        <span>English (英语)</span>
+                        <span class="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded">必选</span>
+                      </label>
+                      <label v-for="lang in optionalLangs" :key="lang.code" class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                        <input type="checkbox" :value="lang.code" v-model="form.enabledLangs" class="rounded text-blue-600 cursor-pointer" />
+                        <span>{{ lang.label }}</span>
+                      </label>
+                    </div>
+
+                    <!-- 语言切换 Tabs -->
+                    <div class="border-b border-slate-200 flex items-center gap-5">
+                      <button v-for="code in form.enabledLangs" :key="code"
+                              @click="currentEditLang = code; previewLang = code"
+                              :class="currentEditLang === code ? 'border-blue-600 text-blue-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                              class="pb-2 text-xs border-b-2 transition-colors cursor-pointer">
+                        {{ getLangName(code) }}
+                      </button>
+                    </div>
+
+                    <!-- 封面与名称/说明 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                      <!-- 封面上传与比例预设 -->
+                      <div class="sm:col-span-5 space-y-2">
+                        <label class="block text-xs font-medium text-slate-700">
+                          <span class="text-rose-500">*</span> 封面（支持横/竖版自适应）
+                        </label>
+                        <div class="relative w-full h-36 rounded-xl border-2 border-dashed border-slate-300 bg-slate-900 overflow-hidden flex items-center justify-center group">
+                          <img v-if="form.coverUrl" :src="form.coverUrl" class="w-full h-full object-contain" />
+                          <div v-else class="text-center p-3 text-slate-400">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 mx-auto mb-1"></i>
+                            <p class="text-[11px]">点击切换预设封面</p>
+                          </div>
+                          <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px]">
+                            {{ form.aspectRatio === '9:16' ? '竖屏 9:16' : '横屏 16:9' }}
+                          </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" @click="applySampleCover('9:16')"
+                                  :class="form.aspectRatio === '9:16' ? 'bg-purple-50 text-purple-700 border-purple-300' : 'bg-white text-slate-600 border-slate-200'"
+                                  class="flex-1 py-1 px-2 rounded border text-[11px] font-medium cursor-pointer">
+                            竖屏 9:16 封面
+                          </button>
+                          <button type="button" @click="applySampleCover('16:9')"
+                                  :class="form.aspectRatio === '16:9' ? 'bg-sky-50 text-sky-700 border-sky-300' : 'bg-white text-slate-600 border-slate-200'"
+                                  class="flex-1 py-1 px-2 rounded border text-[11px] font-medium cursor-pointer">
+                            横屏 16:9 封面
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- 名称 & 说明 -->
+                      <div class="sm:col-span-7 space-y-3">
+                        <div>
+                          <div class="flex justify-between mb-1">
+                            <label class="text-xs font-medium text-slate-700"><span class="text-rose-500">*</span> 名称 ({{ currentEditLang.toUpperCase() }})</label>
+                            <span class="text-[11px] text-slate-400">{{ (form.titles[currentEditLang] || '').length }} / 120</span>
+                          </div>
+                          <input v-model="form.titles[currentEditLang]"
+                                 maxlength="120"
+                                 type="text"
+                                 placeholder="请输入教程名称，右侧手机模拟器将实时同步..."
+                                 class="w-full h-9 px-3 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between mb-1">
+                            <label class="text-xs font-medium text-slate-700"><span class="text-rose-500">*</span> 说明 ({{ currentEditLang.toUpperCase() }})</label>
+                            <span class="text-[11px] text-slate-400">{{ (form.descriptions[currentEditLang] || '').length }} / 5000</span>
+                          </div>
+                          <textarea v-model="form.descriptions[currentEditLang]"
+                                    rows="4"
+                                    placeholder="请输入教学动作要领与训练说明..."
+                                    class="w-full p-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 resize-none"></textarea>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 教学视频上传模拟 -->
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between">
+                        <label class="text-xs font-medium text-slate-700">
+                          <span class="text-rose-500">*</span> 教学视频
+                          <span class="text-[11px] text-slate-400 font-normal ml-1">建议尺寸：竖屏 9:16 (720×1280px)、横屏 16:9 (1280×720px)</span>
+                        </label>
+                        <div class="flex items-center gap-2 text-xs">
+                          <span class="text-slate-500">视频时长：</span>
+                          <input v-model="form.duration" type="text" class="w-16 h-6 px-2 text-xs border border-slate-300 rounded text-center" />
+                        </div>
+                      </div>
+                      <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                          <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="film" class="w-4 h-4"></i>
+                          </div>
+                          <div>
+                            <p class="text-xs font-medium text-slate-800">{{ form.videoFileName || 'reflex_ball_tutorial_hd.mp4' }}</p>
+                            <p class="text-[11px] text-slate-400">MP4 · {{ form.aspectRatio }} · 已就绪</p>
+                          </div>
+                        </div>
+                        <button type="button" @click="showToast('已模拟重新选择教学视频文件', 'info')"
+                                class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-xs text-slate-700 cursor-pointer">
+                          替换视频
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- 配图管理（最多6张，添加后直接展示在详情页视频后面通过滑动条切换） -->
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <label class="text-xs font-medium text-slate-700">配图</label>
+                          <span class="text-[11px] text-slate-400 ml-2">最多6张，展示在教学视频后方，支持滑动条切换查看</span>
+                        </div>
+                        <button type="button" @click="addSampleGalleryImage"
+                                class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1 cursor-pointer">
+                          <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                          <span>添加配图</span>
+                        </button>
+                      </div>
+
+                      <div v-if="form.gallery.length === 0" class="py-6 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
+                        当前语言还没有配图，点击右上角“添加配图”可在右侧手机预览中通过滑动条切换查看效果
+                      </div>
+                      <div v-else class="grid grid-cols-4 gap-2.5">
+                        <div v-for="(img, gIdx) in form.gallery" :key="gIdx" class="relative h-20 rounded-lg overflow-hidden border border-slate-200 group">
+                          <img :src="img" class="w-full h-full object-cover" />
+                          <span class="absolute bottom-1 left-1 px-1.5 py-0.2 rounded bg-black/65 text-white text-[9px] font-medium">
+                            图 {{ gIdx + 1 }}
+                          </span>
+                          <button @click="removeGalleryImage(gIdx)"
+                                  class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- ========== STEP 2：预览与发布确认窗口 ========== -->
+                <template v-else>
+                  <div class="p-4 rounded-xl bg-blue-50/80 border border-blue-200 flex items-start gap-3">
+                    <i data-lucide="check-circle-2" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+                    <div class="text-xs text-blue-900 space-y-1">
+                      <p class="font-bold text-sm">内容校验通过，请确认以下发布信息</p>
+                      <p class="text-blue-700">右侧手机端模拟器已呈现最终线上效果。您可以直接点击下方<strong>“发布上线”</strong>，无需先保存草稿再去列表中翻页查找。</p>
+                    </div>
+                  </div>
+
+                  <!-- 发布摘要卡片 -->
+                  <div class="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+                    <div class="p-4 flex items-center justify-between">
+                      <span class="text-slate-500">认证主体</span>
+                      <span class="font-semibold text-slate-800">{{ form.creator }}</span>
+                    </div>
+                    <div class="p-4 flex items-center justify-between">
+                      <span class="text-slate-500">视频比例与时长</span>
+                      <span class="font-semibold text-slate-800">{{ form.aspectRatio === '9:16' ? '竖屏 9:16' : '横屏 16:9' }} · {{ form.duration }}</span>
+                    </div>
+                    <div class="p-4 flex items-center justify-between">
+                      <span class="text-slate-500">已配置多语言</span>
+                      <div class="flex gap-1.5">
+                        <span v-for="code in form.enabledLangs" :key="code" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                          {{ getLangName(code) }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="p-4 flex items-center justify-between bg-indigo-50/40">
+                      <div>
+                        <p class="font-semibold text-indigo-950">同步推送至「技能首页」</p>
+                        <p class="text-[11px] text-indigo-600/80 mt-0.5">开启后，发布的同时将自动加入技能首页推荐队列（可在“技能首页推荐管理”中预览及排序）</p>
+                      </div>
+                      <input type="checkbox" v-model="form.isHomepage" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                    </div>
+                  </div>
+
+                  <!-- 多语言文案核对 -->
+                  <div class="space-y-2.5">
+                    <h4 class="text-xs font-bold text-slate-700">多语言文案最终核对</h4>
+                    <div v-for="code in form.enabledLangs" :key="code" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-blue-600">{{ getLangName(code) }}</span>
+                        <button @click="previewLang = code" class="text-[11px] text-slate-500 hover:text-blue-600 underline cursor-pointer">
+                          在右侧手机中预览此语言
+                        </button>
+                      </div>
+                      <p class="text-xs font-bold text-slate-800">{{ form.titles[code] || '(未填写名称)' }}</p>
+                      <p class="text-xs text-slate-600 leading-relaxed">{{ form.descriptions[code] || '(未填写说明)' }}</p>
+                    </div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- 右侧区域（5列）：实时移动端 App 预览模拟器 -->
+              <div class="lg:col-span-5 bg-slate-100/90 p-4 flex flex-col items-center justify-between overflow-y-auto">
+                <!-- 预览顶部控制器 -->
+                <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>实时预览</span>
+                  </div>
+
+                  <!-- 场景切换：详情页效果 vs Tutorials 列表页（横竖屏瀑布流） -->
+                  <div class="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 text-[11px]">
+                    <button @click="previewMode = 'detail'"
+                            :class="previewMode === 'detail' ? 'bg-slate-900 text-white' : 'text-slate-600'"
+                            class="px-2.5 py-1 rounded-md transition-colors cursor-pointer">
+                      详情页效果
+                    </button>
+                    <button @click="previewMode = 'list'"
+                            :class="previewMode === 'list' ? 'bg-slate-900 text-white' : 'text-slate-600'"
+                            class="px-2.5 py-1 rounded-md transition-colors cursor-pointer">
+                      Tutorials 列表页
+                    </button>
+                  </div>
+
+                  <!-- 预览语言切换 -->
+                  <select v-model="previewLang" class="h-7 px-2 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-700">
+                    <option v-for="code in form.enabledLangs" :key="code" :value="code">{{ code.toUpperCase() }}</option>
+                  </select>
+                </div>
+
+                <!-- 手机模型 -->
+                <div class="w-[292px] h-[555px] bg-[#06090E] rounded-[38px] p-2.5 phone-shadow flex flex-col shrink-0 my-auto border border-slate-800">
+                  <div class="bg-[#0B1016] text-white rounded-[30px] flex-1 flex flex-col overflow-hidden">
+                    <!-- 状态栏 -->
+                    <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] text-white font-semibold shrink-0">
+                      <span>9:41</span>
+                      <div class="w-14 h-3.5 bg-black rounded-full"></div>
+                      <div class="flex items-center gap-1">
+                        <i data-lucide="signal" class="w-3 h-3"></i>
+                        <i data-lucide="wifi" class="w-3 h-3"></i>
+                        <i data-lucide="battery-full" class="w-3.5 h-3.5"></i>
+                      </div>
+                    </div>
+
+                    <!-- 场景 A：教程详情页实时预览（严格还原参考图：黑色顶部媒体框 + 底部分段滑动条切换视频与配图 + 底部深灰详情面板） -->
+                    <template v-if="previewMode === 'detail'">
+                      <div class="flex-1 flex flex-col overflow-hidden bg-[#05070A]">
+                        <!-- 上半部分：纯黑背景包裹圆角媒体卡片（视频在首位，添加的配图依次排在后面，底部显示分段滑动条） -->
+                        <div class="px-5 pt-1.5 pb-3.5 flex items-center justify-center shrink-0">
+                          <div :class="form.aspectRatio === '9:16' ? 'w-[144px] h-[252px]' : 'w-full h-[162px]'"
+                               class="relative rounded-[18px] overflow-hidden bg-slate-900 shadow-lg transition-all duration-300 group select-none">
+
+                            <!-- 横向滑动轨道 -->
+                            <div ref="detailMediaTrack"
+                                 @scroll="onDetailMediaScroll"
+                                 class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar">
+                              <div v-for="(slide, sIdx) in detailMediaSlides"
+                                   :key="slide.key"
+                                   class="w-full h-full shrink-0 snap-center relative flex items-center justify-center bg-slate-900">
+                                <img :src="slide.url" class="w-full h-full object-cover" />
+
+                                <!-- 第 1 帧为视频时显示播放图标与时长 -->
+                                <template v-if="slide.type === 'video'">
+                                  <div class="w-10 h-10 rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center border border-white/25">
+                                    <i data-lucide="play" class="w-4 h-4 text-white fill-white ml-0.5"></i>
+                                  </div>
+                                  <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-medium">
+                                    {{ form.duration }}
+                                  </span>
+                                </template>
+
+                                <!-- 配图帧显示右上角序号角标 -->
+                                <template v-else>
+                                  <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-white text-[9px] font-medium">
+                                    配图 {{ sIdx }}/{{ form.gallery.length }}
+                                  </span>
+                                </template>
+                              </div>
+                            </div>
+
+                            <!-- 左右快捷切换按钮（当有配图时悬停显示，方便桌面端鼠标操作） -->
+                            <button v-if="detailMediaSlides.length > 1 && detailSlideIndex > 0"
+                                    @click="goToDetailSlide(detailSlideIndex - 1)"
+                                    type="button"
+                                    title="上一张"
+                                    class="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button v-if="detailMediaSlides.length > 1 && detailSlideIndex < detailMediaSlides.length - 1"
+                                    @click="goToDetailSlide(detailSlideIndex + 1)"
+                                    type="button"
+                                    title="下一张"
+                                    class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+
+                            <!-- 底部渐变遮罩，保证白色滑动指示条清晰可见 -->
+                            <div v-if="detailMediaSlides.length > 1"
+                                 class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/65 to-transparent"></div>
+
+                            <!-- 底部圆角分段滑动指示条（还原参考图红框位置：点击可切换查看视频与配图） -->
+                            <div v-if="detailMediaSlides.length > 1"
+                                 class="absolute bottom-2 inset-x-2.5 flex items-center gap-1.5 z-10">
+                              <button v-for="(slide, sIdx) in detailMediaSlides"
+                                      :key="slide.key"
+                                      type="button"
+                                      @click="goToDetailSlide(sIdx)"
+                                      :title="slide.type === 'video' ? '教学视频' : `配图 ${sIdx}`"
+                                      class="py-1 flex-1 cursor-pointer group/bar focus:outline-none">
+                                <span :class="detailSlideIndex === sIdx ? 'bg-white shadow-xs' : 'bg-white/40 group-hover/bar:bg-white/70'"
+                                      class="block h-[3px] w-full rounded-full transition-all duration-200"></span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- 下半部分：深灰圆角详情信息卡片（还原参考图 Punches / 播放量 / 说明布局） -->
+                        <div class="flex-1 bg-[#1E2126] rounded-t-[20px] p-4 overflow-y-auto no-scrollbar space-y-2.5">
+                          <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-[15px] font-bold text-white leading-snug">
+                              {{ form.titles[previewLang] || form.titles.en || 'Punches' }}
+                            </h3>
+                            <span class="w-5 h-5 rounded-full bg-white/10 text-slate-300 flex items-center justify-center shrink-0 mt-0.5">
+                              <i data-lucide="x" class="w-3 h-3"></i>
+                            </span>
+                          </div>
+
+                          <!-- 评分星级 + 播放次数 + 认证主体 -->
+                          <div class="flex items-center gap-3 text-[11px]">
+                            <div class="flex items-center gap-0.5 text-amber-400">
+                              <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                              <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                              <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                              <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                              <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                            </div>
+                            <div class="flex items-center gap-1 text-slate-200 font-medium">
+                              <i data-lucide="play" class="w-3 h-3 text-white"></i>
+                              <span>{{ form.views || 1555 }}</span>
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded bg-[#C6F806]/15 text-[#C6F806] text-[9.5px] font-semibold">
+                              {{ form.creator }}
+                            </span>
+                          </div>
+
+                          <!-- 说明正文 -->
+                          <p class="text-[11px] text-slate-300 leading-relaxed whitespace-pre-line pt-0.5">
+                            {{ form.descriptions[previewLang] || form.descriptions.en || 'This series of movements combines fundamental force application logic and smooth posture control, balancing ornamental appeal and practical operability.' }}
+                          </p>
+
+                          <div v-if="detailMediaSlides.length > 1" class="pt-1 text-[10px] text-[#C6F806]">
+                            当前查看：{{ detailSlideIndex === 0 ? '教学视频 (1/' + detailMediaSlides.length + ')' : '配图 ' + detailSlideIndex + ' (' + (detailSlideIndex + 1) + '/' + detailMediaSlides.length + ')' }}
+                          </div>
+                        </div>
+                      </div>
+                    </template>
+
+                    <!-- 场景 B：Tutorials 列表页实时预览（横竖屏双列瀑布流样式） -->
+                    <template v-else>
+                      <!-- 顶部导航栏：< Tutorials -->
+                      <div class="px-3.5 pt-1 pb-2 flex items-center justify-between shrink-0">
+                        <i data-lucide="chevron-left" class="w-4 h-4 text-white"></i>
+                        <h4 class="text-[13px] font-bold text-white tracking-wide">Tutorials</h4>
+                        <span class="w-4"></span>
+                      </div>
+
+                      <!-- 次级信息栏：8 videos / Latest ▲ -->
+                      <div class="px-3.5 pb-2 flex items-center justify-between text-[10px] text-slate-400 shrink-0">
+                        <span>{{ tutorialsWaterfallColumns.totalCount }} videos</span>
+                        <span class="inline-flex items-center gap-1 text-slate-200 font-medium">
+                          <span>Latest</span>
+                          <span class="text-[8px]">▲</span>
+                        </span>
+                      </div>
+
+                      <!-- 双列交错横竖屏瀑布流主体 -->
+                      <div class="flex-1 overflow-y-auto px-3 pb-4 no-scrollbar">
+                        <div class="grid grid-cols-2 gap-2 items-start">
+                          <!-- 左列瀑布流 -->
+                          <div class="flex flex-col gap-2">
+                            <div v-for="card in tutorialsWaterfallColumns.left"
+                                 :key="card.key"
+                                 :class="card.isCurrent ? 'ring-2 ring-[#C6F806]' : ''"
+                                 class="rounded-[12px] overflow-hidden bg-[#161B24] flex flex-col shadow-sm">
+                              <div :class="card.aspectRatio === '9:16' ? 'h-[158px]' : 'h-[82px]'"
+                                   class="relative w-full bg-slate-900 overflow-hidden">
+                                <img :src="card.coverUrl" class="w-full h-full object-cover" />
+                                <span v-if="card.isCurrent"
+                                      class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#C6F806] text-slate-950 text-[8px] font-extrabold leading-none shadow-xs">
+                                  当前编辑
+                                </span>
+                                <span class="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-black/45 backdrop-blur-xs flex items-center justify-center">
+                                  <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                                </span>
+                              </div>
+
+                              <div class="px-2 py-2 bg-[#161B24]">
+                                <p class="text-[10px] font-medium text-white leading-[1.35] line-clamp-2">
+                                  {{ card.title }}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- 右列瀑布流 -->
+                          <div class="flex flex-col gap-2">
+                            <div v-for="card in tutorialsWaterfallColumns.right"
+                                 :key="card.key"
+                                 :class="card.isCurrent ? 'ring-2 ring-[#C6F806]' : ''"
+                                 class="rounded-[12px] overflow-hidden bg-[#161B24] flex flex-col shadow-sm">
+                              <div :class="card.aspectRatio === '9:16' ? 'h-[158px]' : 'h-[82px]'"
+                                   class="relative w-full bg-slate-900 overflow-hidden">
+                                <img :src="card.coverUrl" class="w-full h-full object-cover" />
+                                <span v-if="card.isCurrent"
+                                      class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#C6F806] text-slate-950 text-[8px] font-extrabold leading-none shadow-xs">
+                                  当前编辑
+                                </span>
+                                <span class="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-black/45 backdrop-blur-xs flex items-center justify-center">
+                                  <i data-lucide="play" class="w-2.5 h-2.5 text-white fill-white ml-0.5"></i>
+                                </span>
+                              </div>
+
+                              <div class="px-2 py-2 bg-[#161B24]">
+                                <p class="text-[10px] font-medium text-white leading-[1.35] line-clamp-2">
+                                  {{ card.title }}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+
+                <p class="text-[11px] text-slate-400 mt-2">
+                  {{ previewMode === 'detail' ? '添加配图后展示在视频后方，点击底部滑动条切换查看' : '实时预览在 Tutorials 横竖屏瀑布流列表中的卡片展示效果' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- 4. 抽屉底部操作栏 -->
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between shrink-0">
+              <div class="text-xs text-slate-400">
+                <span v-if="editorStep === 1">第 1 / 2 步：填写多语言教程内容</span>
+                <span v-else>第 2 / 2 步：确认预览效果后可直接发布</span>
+              </div>
+
+              <!-- Step 1 底部按钮 -->
+              <div v-if="editorStep === 1" class="flex items-center gap-2.5">
+                <button @click="saveTutorial('draft')"
+                        class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer transition-colors">
+                  仅存草稿
+                </button>
+                <button @click="goToPreviewStep"
+                        class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <span>下一步：预览</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+
+              <!-- Step 2 底部按钮 -->
+              <div v-else class="flex items-center gap-2.5">
+                <button @click="editorStep = 1"
+                        class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                  <span>上一步</span>
+                </button>
+                <button @click="saveTutorial('draft')"
+                        class="px-4 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition-colors">
+                  保存草稿
+                </button>
+                <button @click="saveTutorial('published')"
+                        class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>发布上线</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </transition>
+      </div>
+    </transition>
+
+    <!-- ====================================================================================
+         弹窗 C：视频详情与快速预览弹窗（点击列表“视频详情”或封面触发）
+    ==================================================================================== -->
+    <transition name="fade">
+      <div v-if="quickPreviewItem" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" @click.self="quickPreviewItem = null">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-800">{{ quickPreviewItem.titles.en }}</span>
+              <span class="text-xs text-slate-400">(ID: {{ quickPreviewItem.id }})</span>
+            </div>
+            <button @click="quickPreviewItem = null" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5 items-center bg-slate-50">
+            <div class="aspect-video bg-black rounded-xl overflow-hidden flex items-center justify-center relative shadow-inner">
+              <img :src="quickPreviewItem.coverUrl" class="w-full h-full object-contain" />
+              <div class="w-12 h-12 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center">
+                <i data-lucide="play" class="w-6 h-6 text-white fill-white ml-0.5"></i>
+              </div>
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px]">
+                {{ quickPreviewItem.aspectRatio === '9:16' ? '竖版 9:16' : '横版 16:9' }}
+              </span>
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px]">
+                {{ quickPreviewItem.duration }}
+              </span>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <span class="text-slate-400 block">认证主体</span>
+                <span class="font-semibold text-slate-800">{{ quickPreviewItem.creator }}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">发布时间</span>
+                <span class="font-mono text-slate-700">{{ quickPreviewItem.publishedAt || '未发布（草稿）' }}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">教学说明</span>
+                <p class="text-slate-600 leading-relaxed mt-0.5">{{ quickPreviewItem.descriptions.en }}</p>
+              </div>
+              <div class="pt-2 flex items-center gap-2">
+                <button @click="openEditorDrawer(quickPreviewItem); quickPreviewItem = null"
+                        class="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 cursor-pointer">
+                  进入编辑与实时预览
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ====================================================================================
+         自定义确认弹窗
+    ==================================================================================== -->
+    <transition name="fade">
+      <div v-if="confirmDialog.visible" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">{{ confirmDialog.title }}</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">{{ confirmDialog.message }}</p>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button @click="confirmDialog.visible = false"
+                    class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+              取消
+            </button>
+            <button @click="executeConfirm"
+                    class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700 cursor-pointer">
+              确认删除
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ====================================================================================
+         全局 Toast 消息提示
+    ==================================================================================== -->
+    <transition name="fade">
+      <div v-if="toast.visible"
+           class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border flex items-center gap-2 text-xs font-medium bg-slate-900 text-white border-slate-700">
+        <i :data-lucide="toast.type === 'success' ? 'check-circle' : toast.type === 'warning' ? 'alert-circle' : 'info'"
+           :class="toast.type === 'success' ? 'text-emerald-400' : toast.type === 'warning' ? 'text-amber-400' : 'text-blue-400'"
+           class="w-4 h-4"></i>
+        <span>{{ toast.message }}</span>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+    createApp({
+      setup() {
+        // 左侧导航菜单
+        const sidebarMenus = ref([
+          { id: 'home', label: '首页', icon: 'home' },
+          { id: 'users', label: '用户管理', icon: 'users' },
+          { id: 'messages', label: '消息中心', icon: 'bell' },
+          { id: 'permissions', label: '权限管理', icon: 'shield' },
+          { id: 'marketing', label: '营销活动', icon: 'gift' },
+          { id: 'ranking', label: '排行榜', icon: 'trophy' },
+          { id: 'audit', label: '审核管理', icon: 'check-square' },
+          { id: 'content-audit', label: '内容审核', icon: 'file-check' },
+          { id: 'suggestion', label: 'Quick Suggestion', icon: 'message-square-plus' },
+          { id: 'ops', label: '运营中心', icon: 'compass' },
+          {
+            id: 'skill-zone',
+            label: '技能专区',
+            icon: 'zap',
+            expanded: true,
+            children: [
+              { id: 'skill-list', label: '技能列表', active: false },
+              { id: 'skill-cat', label: '技能分类', active: false },
+              { id: 'official-train', label: '官方训练', active: false },
+              { id: 'cert-manage', label: '认证管理', active: false },
+              { id: 'co-create', label: '共创计划', active: false },
+              { id: 'tutorials', label: '技能专区 Tutorials', active: true },
+              { id: 'faq', label: '技能专区 FAQ', active: false }
+            ]
+          },
+          { id: 'analytics', label: '数据分析', icon: 'bar-chart-2' },
+          { id: 'sys-manage', label: '系统管理', icon: 'cpu' },
+          { id: 'sys-settings', label: '系统设置', icon: 'settings' }
+        ]);
+
+        // 预设模拟数据
+        const tutorials = ref([
+          {
+            id: 19,
+            creator: 'TekXYZ',
+            aspectRatio: '16:9',
+            duration: '0:24',
+            coverUrl: 'https://placehold.co/640x360/0ea5e9/ffffff?text=Chaorenquan+16:9',
+            views: 128,
+            likes: 14,
+            favorites: 9,
+            comments: 2,
+            isHomepage: true,
+            homepageOrder: 1,
+            publishedAt: '2026-11-24 14:24:40',
+            status: 'published',
+            enabledLangs: ['en', 'fr'],
+            titles: {
+              en: 'chaorenquan',
+              fr: 'Chaorenquan - Entraînement Réflexe',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'Master the rhythmic punch cadence with TekXYZ reflex ball. Keep your guard high and eyes locked on the rebound trajectory.',
+              fr: 'Maîtrisez la cadence de frappe rythmique avec la balle réflexe TekXYZ.',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          },
+          {
+            id: 20,
+            creator: 'TekXYZ',
+            aspectRatio: '16:9',
+            duration: '1:15',
+            coverUrl: 'https://placehold.co/640x360/22c55e/0f172a?text=Beginner%27s+Guide+16:9',
+            views: 542,
+            likes: 68,
+            favorites: 45,
+            comments: 11,
+            isHomepage: true,
+            homepageOrder: 2,
+            publishedAt: '2026-11-24 14:26:59',
+            status: 'published',
+            enabledLangs: ['en', 'es', 'ja'],
+            titles: {
+              en: "Beginner's Guide",
+              fr: '',
+              es: 'Guía para Principiantes TekXYZ',
+              ja: '初心者向けガイド：リフレックスボール基礎'
+            },
+            descriptions: {
+              en: 'Start from zero! Learn how to adjust the elastic string length to match your arm span and land your first 10 consecutive hits.',
+              fr: '',
+              es: 'Empieza desde cero y aprende a ajustar la cuerda elástica.',
+              ja: 'ゼロから始める！ゴム紐の長さ調整と連続10回ヒットのコツを解説します。'
+            },
+            gallery: [
+              'https://placehold.co/360x640/1e293b/38bdf8?text=Step+1:+String+Length',
+              'https://placehold.co/360x640/1e293b/34d399?text=Step+2:+Basic+Jab'
+            ]
+          },
+          {
+            id: 21,
+            creator: 'TekXYZ',
+            aspectRatio: '9:16',
+            duration: '0:17',
+            coverUrl: 'https://placehold.co/360x640/15803d/ffffff?text=Twan+Vertical+9:16',
+            views: 310,
+            likes: 41,
+            favorites: 19,
+            comments: 5,
+            isHomepage: true,
+            homepageOrder: 3,
+            publishedAt: '2026-12-03 17:58:50',
+            status: 'published',
+            enabledLangs: ['en'],
+            titles: {
+              en: 'Twan - Outdoor Freestyle Combo',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'Vertical short tutorial showcasing fluid footwork transitions combined with alternating left-right hooks.',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          },
+          {
+            id: 22,
+            creator: 'TekXYZ',
+            aspectRatio: '16:9',
+            duration: '0:45',
+            coverUrl: 'https://placehold.co/640x360/f59e0b/0f172a?text=HEDECL+HOLIDAY+EDITION',
+            views: 0,
+            likes: 0,
+            favorites: 0,
+            comments: 0,
+            isHomepage: false,
+            homepageOrder: 99,
+            publishedAt: '',
+            status: 'draft',
+            enabledLangs: ['en'],
+            titles: {
+              en: 'HEDECL - HOLIDAY EDITION',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'Special holiday challenge routine. Complete 60 seconds without dropping rhythm.',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          },
+          {
+            id: 23,
+            creator: 'TekXYZ',
+            aspectRatio: '9:16',
+            duration: '0:11',
+            coverUrl: 'https://placehold.co/360x640/b91c1c/ffffff?text=Hans+Test+Short+9:16',
+            views: 89,
+            likes: 12,
+            favorites: 4,
+            comments: 1,
+            isHomepage: true,
+            homepageOrder: 4,
+            publishedAt: '2026-12-03 17:59:01',
+            status: 'published',
+            enabledLangs: ['en'],
+            titles: {
+              en: 'Hans Test - Speed Burst Drill',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'High-frequency reflex speed drill designed to sharpen hand-eye coordination.',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          },
+          {
+            id: 1,
+            creator: 'TekXYZ',
+            aspectRatio: '16:9',
+            duration: '1:05',
+            coverUrl: 'https://placehold.co/640x360/334155/f8fafc?text=Master+the+Hip+Hinge',
+            views: 420,
+            likes: 35,
+            favorites: 28,
+            comments: 4,
+            isHomepage: false,
+            homepageOrder: 99,
+            publishedAt: '2026-11-17 14:55:07',
+            status: 'published',
+            enabledLangs: ['en'],
+            titles: {
+              en: 'Master the Hip Hinge',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'Build athletic lower-body stability before moving into advanced reflex combinations.',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          },
+          {
+            id: 2,
+            creator: 'TekXYZ',
+            aspectRatio: '9:16',
+            duration: '0:29',
+            coverUrl: 'https://placehold.co/360x640/4f46e5/ffffff?text=Push-Up+Position+9:16',
+            views: 215,
+            likes: 19,
+            favorites: 12,
+            comments: 0,
+            isHomepage: false,
+            homepageOrder: 99,
+            publishedAt: '2026-11-17 14:55:12',
+            status: 'published',
+            enabledLangs: ['en'],
+            titles: {
+              en: 'Build a Stable Push-Up Position',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'Core and shoulder engagement fundamentals for combat athletes.',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          },
+          {
+            id: 4,
+            creator: 'TekXYZ',
+            aspectRatio: '9:16',
+            duration: '0:33',
+            coverUrl: 'https://placehold.co/360x640/0f766e/ffffff?text=Train+Your+Core+9:16',
+            views: 176,
+            likes: 22,
+            favorites: 15,
+            comments: 3,
+            isHomepage: false,
+            homepageOrder: 99,
+            publishedAt: '2026-11-17 14:55:22',
+            status: 'hidden',
+            enabledLangs: ['en'],
+            titles: {
+              en: 'Train Your Core Without Crunching',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            descriptions: {
+              en: 'Anti-rotation core exercises that directly translate to punching power.',
+              fr: '',
+              es: '',
+              ja: ''
+            },
+            gallery: []
+          }
+        ]);
+
+        // 筛选条件状态
+        const filters = ref({
+          keyword: '',
+          status: 'all',
+          homepageStatus: 'all',
+          startDate: '',
+          endDate: ''
+        });
+        const appliedFilters = ref({ ...filters.value });
+
+        const applyFilters = () => {
+          appliedFilters.value = { ...filters.value };
+          selectedIds.value = [];
+          showToast('已按筛选条件更新列表', 'info');
+        };
+
+        const resetFilters = () => {
+          filters.value = {
+            keyword: '',
+            status: 'all',
+            homepageStatus: 'all',
+            startDate: '',
+            endDate: ''
+          };
+          appliedFilters.value = { ...filters.value };
+          selectedIds.value = [];
+          showToast('筛选条件已重置', 'info');
+        };
+
+        const filteredTutorials = computed(() => {
+          return tutorials.value.filter(item => {
+            if (appliedFilters.value.keyword) {
+              const kw = appliedFilters.value.keyword.toLowerCase();
+              const allTitles = Object.values(item.titles).join(' ').toLowerCase();
+              const idMatch = String(item.id).includes(kw);
+              if (!allTitles.includes(kw) && !idMatch) return false;
+            }
+            if (appliedFilters.value.status !== 'all' && item.status !== appliedFilters.value.status) {
+              return false;
+            }
+            if (appliedFilters.value.homepageStatus === 'recommended' && !item.isHomepage) return false;
+            if (appliedFilters.value.homepageStatus === 'unrecommended' && item.isHomepage) return false;
+
+            if (appliedFilters.value.startDate || appliedFilters.value.endDate) {
+              if (!item.publishedAt) return false;
+              const pubDate = item.publishedAt.slice(0, 10);
+              if (appliedFilters.value.startDate && pubDate < appliedFilters.value.startDate) return false;
+              if (appliedFilters.value.endDate && pubDate > appliedFilters.value.endDate) return false;
+            }
+            return true;
+          });
+        });
+
+        const activeTab = ref('all');
+
+        const homepageRecommendedList = computed(() => {
+          return tutorials.value
+            .filter(t => t.isHomepage && t.status === 'published')
+            .sort((a, b) => a.homepageOrder - b.homepageOrder);
+        });
+
+        const displayedTutorials = computed(() => {
+          if (activeTab.value === 'homepage') {
+            return homepageRecommendedList.value;
+          }
+          return filteredTutorials.value;
+        });
+
+        const getHomepageRank = (id) => {
+          const idx = homepageRecommendedList.value.findIndex(t => t.id === id);
+          return idx >= 0 ? idx + 1 : '-';
+        };
+
+        // 多选逻辑
+        const selectedIds = ref([]);
+        const isAllSelected = computed(() => {
+          return displayedTutorials.value.length > 0 &&
+                 displayedTutorials.value.every(item => selectedIds.value.includes(item.id));
+        });
+
+        const toggleSelectAll = (e) => {
+          if (e.target.checked) {
+            selectedIds.value = displayedTutorials.value.map(item => item.id);
+          } else {
+            selectedIds.value = [];
+          }
+        };
+
+        const toggleHomepageRecommend = (item) => {
+          if (item.status !== 'published' && !item.isHomepage) {
+            showToast('仅“已发布”状态的视频可推送至技能首页', 'warning');
+            return;
+          }
+          item.isHomepage = !item.isHomepage;
+          if (item.isHomepage) {
+            const maxOrder = homepageRecommendedList.value.reduce((m, t) => Math.max(m, t.homepageOrder), 0);
+            item.homepageOrder = maxOrder + 1;
+            showToast(`已将《${item.titles.en}》推送至技能首页`, 'success');
+          } else {
+            item.homepageOrder = 99;
+            showToast(`已将《${item.titles.en}》移出技能首页`, 'info');
+          }
+        };
+
+        const batchSetHomepage = (flag) => {
+          let count = 0;
+          tutorials.value.forEach(item => {
+            if (selectedIds.value.includes(item.id) && item.status === 'published') {
+              item.isHomepage = flag;
+              if (flag) item.homepageOrder = count + 1;
+              count++;
+            }
+          });
+          selectedIds.value = [];
+          showToast(`已将 ${count} 条已发布教程推送至技能首页`, 'success');
+        };
+
+        const handleStatusDropdownChange = (item, event) => {
+          const newVal = event.target.value;
+          if (newVal === 'delete') {
+            event.target.value = item.status;
+            confirmDialog.value = {
+              visible: true,
+              title: '确认删除该 Tutorial？',
+              message: `删除后《${item.titles.en}》(ID: ${item.id}) 将无法恢复，且会自动从技能首页移除。`,
+              onConfirm: () => {
+                tutorials.value = tutorials.value.filter(t => t.id !== item.id);
+                selectedIds.value = selectedIds.value.filter(id => id !== item.id);
+                showToast('已删除该教程视频', 'success');
+              }
+            };
+            return;
+          }
+          item.status = newVal;
+          if (newVal === 'published' && !item.publishedAt) {
+            item.publishedAt = formatNow();
+          }
+          if (newVal !== 'published' && item.isHomepage) {
+            item.isHomepage = false;
+            showToast(`状态已变更为${getStatusText(newVal)}，并自动移出首页推荐`, 'warning');
+          } else {
+            showToast(`状态已更新为：${getStatusText(newVal)}`, 'success');
+          }
+        };
+
+        const getStatusText = (s) => ({ published: '已发布', hidden: '隐藏', draft: '草稿' }[s] || s);
+
+        const batchUpdateStatus = (newStatus) => {
+          tutorials.value.forEach(item => {
+            if (selectedIds.value.includes(item.id)) {
+              item.status = newStatus;
+              if (newStatus === 'published' && !item.publishedAt) item.publishedAt = formatNow();
+              if (newStatus !== 'published') item.isHomepage = false;
+            }
+          });
+          const cnt = selectedIds.value.length;
+          selectedIds.value = [];
+          showToast(`已批量将 ${cnt} 项设为“${getStatusText(newStatus)}”`, 'success');
+        };
+
+        const confirmBatchDelete = () => {
+          const cnt = selectedIds.value.length;
+          confirmDialog.value = {
+            visible: true,
+            title: `确认批量删除选中的 ${cnt} 项？`,
+            message: '删除操作不可撤销，相关数据将从列表中永久移除。',
+            onConfirm: () => {
+              tutorials.value = tutorials.value.filter(t => !selectedIds.value.includes(t.id));
+              selectedIds.value = [];
+              showToast(`已批量删除 ${cnt} 条教程`, 'success');
+            }
+          };
+        };
+
+        // ==================== 抽屉 A：技能首页推荐管理 ====================
+        const homepageDrawerOpen = ref(false);
+        const poolSearch = ref('');
+        const dragFromIndex = ref(null);
+        const tutorialsHorizontalTrack = ref(null);
+
+        const openHomepageManager = () => {
+          homepageDrawerOpen.value = true;
+        };
+
+        const publishedPool = computed(() => tutorials.value.filter(t => t.status === 'published'));
+        const filteredPublishedPool = computed(() => {
+          if (!poolSearch.value.trim()) return publishedPool.value;
+          const kw = poolSearch.value.toLowerCase();
+          return publishedPool.value.filter(t => t.titles.en.toLowerCase().includes(kw) || String(t.id).includes(kw));
+        });
+
+        const moveHomepageOrder = (index, delta) => {
+          const list = [...homepageRecommendedList.value];
+          const targetIdx = index + delta;
+          if (targetIdx < 0 || targetIdx >= list.length) return;
+          const temp = list[index];
+          list[index] = list[targetIdx];
+          list[targetIdx] = temp;
+          list.forEach((item, idx) => {
+            item.homepageOrder = idx + 1;
+          });
+        };
+
+        const onDragStart = (idx) => {
+          dragFromIndex.value = idx;
+        };
+
+        const onDrop = (toIdx) => {
+          if (dragFromIndex.value === null || dragFromIndex.value === toIdx) return;
+          const list = [...homepageRecommendedList.value];
+          const [moved] = list.splice(dragFromIndex.value, 1);
+          list.splice(toIdx, 0, moved);
+          list.forEach((item, idx) => {
+            item.homepageOrder = idx + 1;
+          });
+          dragFromIndex.value = null;
+        };
+
+        // ==================== 抽屉 B：新增 / 编辑分步流程 + 实时预览 ====================
+        const editorDrawerOpen = ref(false);
+        const editorStep = ref(1);
+        const currentEditLang = ref('en');
+        const previewLang = ref('en');
+        const previewMode = ref('detail'); // 'detail' | 'list'
+        const detailSlideIndex = ref(0);
+        const detailMediaTrack = ref(null);
+
+        const optionalLangs = [
+          { code: 'fr', label: 'Français (法语)' },
+          { code: 'es', label: 'Español (西班牙语)' },
+          { code: 'ja', label: '日本語 (日语)' }
+        ];
+
+        const getLangName = (code) => ({
+          en: 'English (英语)',
+          fr: 'Français (法语)',
+          es: 'Español (西班牙语)',
+          ja: '日本語 (日语)'
+        }[code] || code);
+
+        const createEmptyForm = () => ({
+          id: null,
+          creator: 'TekXYZ',
+          aspectRatio: '9:16',
+          duration: '0:30',
+          coverUrl: 'https://placehold.co/360x640/2563eb/ffffff?text=New+Reflex+Tutorial+9:16',
+          videoFileName: 'tekxyz_new_tutorial.mp4',
+          isHomepage: true,
+          status: 'draft',
+          enabledLangs: ['en'],
+          titles: { en: '', fr: '', es: '', ja: '' },
+          descriptions: { en: '', fr: '', es: '', ja: '' },
+          gallery: []
+        });
+
+        const form = ref(createEmptyForm());
+
+        // 详情页媒体轮播序列：第 0 项为教学视频，后续为添加的配图
+        const detailMediaSlides = computed(() => {
+          const slides = [
+            {
+              key: 'video-main',
+              type: 'video',
+              url: form.value.coverUrl
+            }
+          ];
+          (form.value.gallery || []).forEach((imgUrl, idx) => {
+            slides.push({
+              key: `gallery-${idx}-${imgUrl}`,
+              type: 'image',
+              url: imgUrl
+            });
+          });
+          return slides;
+        });
+
+        const goToDetailSlide = (idx) => {
+          const maxIdx = detailMediaSlides.value.length - 1;
+          const targetIdx = Math.max(0, Math.min(idx, maxIdx));
+          detailSlideIndex.value = targetIdx;
+          nextTick(() => {
+            if (detailMediaTrack.value) {
+              const width = detailMediaTrack.value.clientWidth;
+              detailMediaTrack.value.scrollTo({
+                left: targetIdx * width,
+                behavior: 'smooth'
+              });
+            }
+          });
+        };
+
+        const onDetailMediaScroll = () => {
+          if (!detailMediaTrack.value) return;
+          const width = detailMediaTrack.value.clientWidth;
+          if (width > 0) {
+            const idx = Math.round(detailMediaTrack.value.scrollLeft / width);
+            if (idx !== detailSlideIndex.value && idx >= 0 && idx < detailMediaSlides.value.length) {
+              detailSlideIndex.value = idx;
+            }
+          }
+        };
+
+        // 计算 Tutorials 列表页双列瀑布流
+        const tutorialsWaterfallColumns = computed(() => {
+          const currentCard = {
+            key: 'current-editing',
+            isCurrent: true,
+            aspectRatio: form.value.aspectRatio,
+            coverUrl: form.value.coverUrl,
+            title: form.value.titles[previewLang.value] || form.value.titles.en || 'How to Download and Set Up TekXYZ'
+          };
+
+          const others = tutorials.value
+            .filter(t => t.status === 'published' && t.id !== form.value.id)
+            .map(t => ({
+              key: `vid-${t.id}`,
+              isCurrent: false,
+              aspectRatio: t.aspectRatio,
+              coverUrl: t.coverUrl,
+              title: t.titles[previewLang.value] || t.titles.en
+            }));
+
+          const allCards = [currentCard, ...others];
+          const left = [];
+          const right = [];
+          let leftHeight = 0;
+          let rightHeight = 0;
+
+          allCards.forEach(card => {
+            const cardEstimatedHeight = (card.aspectRatio === '9:16' ? 158 : 82) + 42;
+            if (leftHeight <= rightHeight) {
+              left.push(card);
+              leftHeight += cardEstimatedHeight;
+            } else {
+              right.push(card);
+              rightHeight += cardEstimatedHeight;
+            }
+          });
+
+          return {
+            left,
+            right,
+            totalCount: allCards.length
+          };
+        });
+
+        const openEditorDrawer = (item) => {
+          editorStep.value = 1;
+          currentEditLang.value = 'en';
+          previewLang.value = 'en';
+          previewMode.value = 'detail';
+          detailSlideIndex.value = 0;
+
+          if (item) {
+            form.value = JSON.parse(JSON.stringify(item));
+          } else {
+            form.value = createEmptyForm();
+          }
+          editorDrawerOpen.value = true;
+          nextTick(() => {
+            if (detailMediaTrack.value) {
+              detailMediaTrack.value.scrollLeft = 0;
+            }
+          });
+        };
+
+        const closeEditorDrawer = () => {
+          editorDrawerOpen.value = false;
+        };
+
+        const applySampleCover = (ratio) => {
+          form.value.aspectRatio = ratio;
+          if (ratio === '9:16') {
+            form.value.coverUrl = 'https://placehold.co/360x640/7c3aed/ffffff?text=Vertical+Cover+9:16';
+          } else {
+            form.value.coverUrl = 'https://placehold.co/640x360/0284c7/ffffff?text=Landscape+Cover+16:9';
+          }
+        };
+
+        const addSampleGalleryImage = () => {
+          if (form.value.gallery.length >= 6) {
+            showToast('最多支持上传 6 张配图', 'warning');
+            return;
+          }
+          const stepNum = form.value.gallery.length + 1;
+          const colors = ['0d9488/ffffff', '2563eb/ffffff', '7c3aed/ffffff', 'db2777/ffffff', 'ea580c/ffffff', '059669/ffffff'];
+          const color = colors[(stepNum - 1) % colors.length];
+          form.value.gallery.push(`https://placehold.co/360x640/${color}?text=Gallery+Image+${stepNum}`);
+          previewMode.value = 'detail';
+          goToDetailSlide(form.value.gallery.length);
+        };
+
+        const removeGalleryImage = (gIdx) => {
+          form.value.gallery.splice(gIdx, 1);
+          if (detailSlideIndex.value >= detailMediaSlides.value.length) {
+            goToDetailSlide(detailMediaSlides.value.length - 1);
+          }
+        };
+
+        const goToPreviewStep = () => {
+          if (!form.value.titles.en || !form.value.titles.en.trim()) {
+            showToast('请先填写 English (英语) 教程名称后再进入预览', 'warning');
+            currentEditLang.value = 'en';
+            return;
+          }
+          previewLang.value = currentEditLang.value;
+          editorStep.value = 2;
+        };
+
+        const saveTutorial = (targetStatus) => {
+          if (!form.value.titles.en || !form.value.titles.en.trim()) {
+            showToast('请填写必填的 English 教程名称', 'warning');
+            return;
+          }
+
+          const nowStr = formatNow();
+          if (form.value.id) {
+            const idx = tutorials.value.findIndex(t => t.id === form.value.id);
+            if (idx !== -1) {
+              const updated = {
+                ...tutorials.value[idx],
+                ...JSON.parse(JSON.stringify(form.value)),
+                status: targetStatus,
+                publishedAt: targetStatus === 'published' ? (form.value.publishedAt || nowStr) : form.value.publishedAt
+              };
+              if (targetStatus !== 'published') updated.isHomepage = false;
+              tutorials.value[idx] = updated;
+            }
+          } else {
+            const newId = tutorials.value.reduce((m, t) => Math.max(m, t.id), 23) + 1;
+            const newRecord = {
+              ...JSON.parse(JSON.stringify(form.value)),
+              id: newId,
+              views: 0,
+              likes: 0,
+              favorites: 0,
+              comments: 0,
+              homepageOrder: form.value.isHomepage ? 1 : 99,
+              status: targetStatus,
+              publishedAt: targetStatus === 'published' ? nowStr : ''
+            };
+            if (targetStatus !== 'published') newRecord.isHomepage = false;
+            tutorials.value.unshift(newRecord);
+          }
+
+          editorDrawerOpen.value = false;
+          if (targetStatus === 'published') {
+            showToast(
+              form.value.isHomepage
+                ? '教程已直接发布上线，并同步推送至技能首页！'
+                : '教程已直接发布上线！',
+              'success'
+            );
+          } else {
+            showToast('已保存为草稿', 'info');
+          }
+        };
+
+        // ==================== 快速详情预览弹窗 ====================
+        const quickPreviewItem = ref(null);
+        const openPreviewOnlyModal = (item) => {
+          quickPreviewItem.value = item;
+        };
+
+        // ==================== 确认对话框 & Toast 工具 ====================
+        const confirmDialog = ref({
+          visible: false,
+          title: '',
+          message: '',
+          onConfirm: null
+        });
+
+        const executeConfirm = () => {
+          if (typeof confirmDialog.value.onConfirm === 'function') {
+            confirmDialog.value.onConfirm();
+          }
+          confirmDialog.value.visible = false;
+        };
+
+        const toast = ref({ visible: false, message: '', type: 'info' });
+        let toastTimer = null;
+        const showToast = (message, type = 'info') => {
+          toast.value = { visible: true, message, type };
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toast.value.visible = false;
+          }, 2800);
+        };
+
+        const formatNow = () => {
+          const d = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        };
+
+        const handleSubMenuClick = (sub) => {
+          if (sub.id !== 'tutorials') {
+            showToast(`原型演示聚焦于【技能专区 Tutorials】，${sub.label} 菜单逻辑一致`, 'info');
+          }
+        };
+
+        const refreshIcons = () => {
+          nextTick(() => {
+            if (window.lucide) {
+              window.lucide.createIcons();
+            }
+          });
+        };
+
+        onMounted(refreshIcons);
+        watch([displayedTutorials, activeTab, homepageDrawerOpen, editorDrawerOpen, editorStep, previewMode, detailSlideIndex, quickPreviewItem, confirmDialog], refreshIcons, { deep: true });
+
+        return {
+          sidebarMenus,
+          handleSubMenuClick,
+          tutorials,
+          filters,
+          applyFilters,
+          resetFilters,
+          filteredTutorials,
+          activeTab,
+          displayedTutorials,
+          homepageRecommendedList,
+          getHomepageRank,
+          selectedIds,
+          isAllSelected,
+          toggleSelectAll,
+          toggleHomepageRecommend,
+          batchSetHomepage,
+          handleStatusDropdownChange,
+          batchUpdateStatus,
+          confirmBatchDelete,
+          homepageDrawerOpen,
+          openHomepageManager,
+          poolSearch,
+          publishedPool,
+          filteredPublishedPool,
+          moveHomepageOrder,
+          onDragStart,
+          onDrop,
+          tutorialsHorizontalTrack,
+          editorDrawerOpen,
+          editorStep,
+          currentEditLang,
+          previewLang,
+          previewMode,
+          detailSlideIndex,
+          detailMediaTrack,
+          detailMediaSlides,
+          goToDetailSlide,
+          onDetailMediaScroll,
+          optionalLangs,
+          getLangName,
+          form,
+          tutorialsWaterfallColumns,
+          openEditorDrawer,
+          closeEditorDrawer,
+          applySampleCover,
+          addSampleGalleryImage,
+          removeGalleryImage,
+          goToPreviewStep,
+          saveTutorial,
+          quickPreviewItem,
+          openPreviewOnlyModal,
+          confirmDialog,
+          executeConfirm,
+          toast,
+          showToast
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
