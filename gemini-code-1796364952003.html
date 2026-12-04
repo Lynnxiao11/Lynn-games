@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TekXYZ 后台管理系统 - 共创申请（优化版原型）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #f0f2f5;
+      color: #303133;
+      margin: 0;
+      font-size: 13px;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #dcdfe6; border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    .ant-input {
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      padding: 5px 11px;
+      height: 32px;
+      font-size: 13px;
+      transition: border-color 0.2s;
+      background: #fff;
+      width: 100%;
+    }
+    .ant-input:focus {
+      outline: none;
+      border-color: #1890ff;
+      box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
+    }
+    .ant-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 14px;
+      font-size: 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid #dcdfe6;
+      background: #fff;
+      color: #606266;
+      white-space: nowrap;
+    }
+    .ant-btn:hover { color: #1890ff; border-color: #c6e2ff; background: #ecf5ff; }
+    .ant-btn-primary { background: #1890ff; border-color: #1890ff; color: #fff; }
+    .ant-btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .ant-btn-danger { color: #ff4d4f; border-color: #ffa39e; background: #fff1f0; }
+    .ant-btn-danger:hover { background: #ff4d4f; border-color: #ff4d4f; color: #fff; }
+    .ant-btn-warning { color: #fa8c16; border-color: #ffd591; background: #fff7e6; }
+    .ant-btn-warning:hover { background: #fa8c16; border-color: #fa8c16; color: #fff; }
+    .ant-btn-xs { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 3px; }
+
+    .drawer-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .drawer-mask.open { opacity: 1; pointer-events: auto; }
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 780px;
+      max-width: 95vw;
+      background: #fff;
+      z-index: 950;
+      box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer-panel.open { transform: translateX(0); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 18px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .tag-blue { background: #e6f7ff; border-color: #91d5ff; color: #1890ff; }
+    .tag-orange { background: #fff7e6; border-color: #ffd591; color: #fa8c16; }
+    .tag-purple { background: #f9f0ff; border-color: #d3adf7; color: #722ed1; }
+    .tag-cyan { background: #e6fffb; border-color: #87e8de; color: #08979c; }
+    .tag-green { background: #f6ffed; border-color: #b7eb8f; color: #52c41a; }
+    .tag-gray { background: #fafafa; border-color: #d9d9d9; color: #595959; }
+    .tag-red { background: #fff1f0; border-color: #ffa39e; color: #ff4d4f; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+  <!-- 左侧导航栏 -->
+  <aside class="w-52 bg-[#1e222d] text-[#a6adb4] flex flex-col shrink-0 select-none">
+    <div class="h-12 flex items-center px-4 border-b border-gray-800">
+      <div class="w-6 h-6 rounded bg-[#52c41a] text-white font-bold flex items-center justify-center mr-2 text-xs">Z</div>
+      <span class="text-[#52c41a] font-bold text-base tracking-wide">TekXYZ</span>
+    </div>
+    <div class="flex-1 overflow-y-auto py-2 text-xs space-y-1">
+      <div class="px-4 py-2 hover:text-white cursor-pointer">设备固件升级</div>
+      <div class="px-4 py-2 hover:text-white cursor-pointer">用户管理</div>
+      <div class="px-4 py-2 hover:text-white cursor-pointer">内容运营</div>
+      <div class="px-4 py-2 text-white font-medium bg-[#161922] flex items-center justify-between">
+        <span>★ 技能专区</span>
+        <span>▾</span>
+      </div>
+      <div class="pl-7 pr-4 py-2 hover:text-white cursor-pointer">技能列表</div>
+      <div class="pl-7 pr-4 py-2 hover:text-white cursor-pointer">技能分类</div>
+      <div class="pl-7 pr-4 py-2 hover:text-white cursor-pointer">官方认证</div>
+      <div class="pl-7 pr-4 py-2 bg-[#1890ff] text-white font-medium cursor-pointer rounded-r-full mr-3">共创申请</div>
+      <div class="pl-7 pr-4 py-2 hover:text-white cursor-pointer">技能专区 Tutorials</div>
+      <div class="pl-7 pr-4 py-2 hover:text-white cursor-pointer">技能专区 FAQ</div>
+      <div class="px-4 py-2 hover:text-white cursor-pointer mt-2">数据分析</div>
+      <div class="px-4 py-2 hover:text-white cursor-pointer">系统管理</div>
+    </div>
+  </aside>
+
+  <!-- 右侧主工作区 -->
+  <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <!-- 顶部面包屑与用户信息 -->
+    <header class="h-12 bg-white border-b border-gray-200 px-5 flex items-center justify-between shrink-0">
+      <div class="flex items-center space-x-2 text-gray-500 text-xs">
+        <span>☰</span>
+        <span>Dashboard</span>
+        <span>/</span>
+        <span>技能专区</span>
+        <span>/</span>
+        <span class="text-gray-800 font-medium">共创申请</span>
+      </div>
+      <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-xs">运</div>
+          <span class="text-gray-700 text-xs">上午愉快，运营专员</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 标签页导航条 -->
+    <div class="bg-white border-b border-gray-200 px-5 py-1.5 flex items-center space-x-2 text-xs shrink-0">
+      <span class="px-2.5 py-1 rounded border border-gray-200 text-gray-600">首页</span>
+      <span class="px-2.5 py-1 rounded border border-gray-200 text-gray-600">技能专区 Tutorials ×</span>
+      <span class="px-2.5 py-1 rounded bg-[#1890ff] text-white font-medium">● 共创申请 ×</span>
+    </div>
+
+    <!-- 主内容滚动区 -->
+    <main class="flex-1 overflow-y-auto p-4 space-y-3">
+      <!-- 顶部流程提示条 -->
+      <div class="bg-[#e6f7ff] border border-[#91d5ff] rounded px-4 py-2 flex items-center justify-between text-xs text-gray-700">
+        <div class="flex items-center space-x-2">
+          <span class="w-4 h-4 rounded-full bg-[#1890ff] text-white inline-flex items-center justify-center font-bold text-[11px]">i</span>
+          <span>共创技能审核台：完成<strong>动作初审</strong>、<strong>剪辑跟进</strong>、<strong>用户定稿确认</strong>和<strong>双账号联合发布</strong>。（注：联合发布工作台仅在动作初审通过后解锁）</span>
+        </div>
+        <span class="text-[#1890ff] cursor-pointer hover:underline" onclick="resetDemoData()">重置演示数据</span>
+      </div>
+
+      <!-- 快捷待办视角 Tabs（带角标统计） -->
+      <div class="bg-white rounded-t border-b border-gray-200 px-4 pt-2 flex items-center space-x-1 overflow-x-auto" id="quickTabs"></div>
+
+      <!-- 多条件筛选表单 -->
+      <div class="bg-white p-4 rounded-b shadow-sm -mt-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <!-- 1. 状态多选下拉 -->
+          <div class="relative" id="statusMultiSelectBox">
+            <label class="block text-xs text-gray-600 mb-1">状态（支持多选）</label>
+            <div onclick="toggleStatusDropdown()" class="ant-input flex items-center justify-between cursor-pointer min-h-[32px] h-auto py-1">
+              <div id="selectedStatusTags" class="flex flex-wrap gap-1 items-center text-gray-400">
+                <span>请选择状态（可多选）</span>
+              </div>
+              <span class="text-gray-400 text-xs ml-1">▾</span>
+            </div>
+            <div id="statusDropdownMenu" class="hidden absolute left-0 top-full mt-1 w-64 bg-white border border-gray-200 rounded shadow-lg z-40 py-1">
+              <div class="px-3 py-1.5 border-b border-gray-100 flex justify-between text-xs">
+                <span class="text-[#1890ff] cursor-pointer hover:underline" onclick="selectAllStatuses()">全选</span>
+                <span class="text-gray-400 cursor-pointer hover:text-gray-600" onclick="clearSelectedStatuses()">清空</span>
+              </div>
+              <div id="statusOptionsList" class="max-h-56 overflow-y-auto py-1"></div>
+            </div>
+          </div>
+
+          <!-- 2. 联合发布主体 -->
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">联合发布主体</label>
+            <input type="text" id="filterPublisher" class="ant-input" placeholder="昵称、申请ID、账号主体" oninput="applyFilters()" />
+          </div>
+
+          <!-- 3. 技能/动作名称（模糊搜索） -->
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">技能/动作名称（模糊搜索）</label>
+            <input type="text" id="filterSkillName" class="ant-input" placeholder="输入技能/动作名称关键词" oninput="applyFilters()" />
+          </div>
+
+          <!-- 4. 申请人邮箱（模糊搜索） -->
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">申请人邮箱</label>
+            <input type="text" id="filterEmail" class="ant-input" placeholder="输入申请人邮箱关键词" oninput="applyFilters()" />
+          </div>
+
+          <!-- 5. 最新提交时间 (UTC) -->
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">最新提交时间 (UTC)</label>
+            <div class="flex items-center space-x-1">
+              <input type="date" id="filterDateStart" class="ant-input px-2 text-xs" onchange="applyFilters()" />
+              <span class="text-gray-400">~</span>
+              <input type="date" id="filterDateEnd" class="ant-input px-2 text-xs" onchange="applyFilters()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+          <!-- 批量操作栏 -->
+          <div id="batchActionBar" class="flex items-center space-x-2">
+            <span class="text-xs text-gray-500">已选 <strong id="selectedCount" class="text-[#1890ff]">0</strong> 项：</span>
+            <button class="ant-btn ant-btn-xs ant-btn-primary" onclick="batchAction('approve')" id="btnBatchApprove" disabled>批量初审通过</button>
+            <button class="ant-btn ant-btn-xs ant-btn-warning" onclick="batchAction('offline')" id="btnBatchOffline" disabled>批量下架</button>
+            <button class="ant-btn ant-btn-xs ant-btn-warning" onclick="batchAction('terminate')" id="btnBatchTerminate" disabled>批量终止合作</button>
+            <button class="ant-btn ant-btn-xs ant-btn-danger" onclick="batchAction('delete')" id="btnBatchDelete" disabled>批量删除</button>
+          </div>
+
+          <div class="flex items-center space-x-2">
+            <button class="ant-btn ant-btn-primary" onclick="applyFilters()">查询</button>
+            <button class="ant-btn" onclick="resetFilters()">重置</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主数据表格 -->
+      <div class="bg-white rounded shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#fafafa] border-b border-gray-200 text-gray-600 font-medium text-xs">
+                <th class="py-3 px-3 w-10 text-center">
+                  <input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" class="cursor-pointer rounded" />
+                </th>
+                <th class="py-3 px-3 w-16">申请ID</th>
+                <th class="py-3 px-3 min-w-[160px]">动作名称</th>
+                <th class="py-3 px-3 min-w-[140px]">申请用户</th>
+                <th class="py-3 px-3 min-w-[180px]">申请人邮箱</th>
+                <th class="py-3 px-3 min-w-[140px]">联合发布主体</th>
+                <th class="py-3 px-3 min-w-[155px]">最新提交时间 (UTC)</th>
+                <th class="py-3 px-3 w-24">提交次数</th>
+                <th class="py-3 px-3 w-32">状态</th>
+                <th class="py-3 px-3 w-28">技能/版本</th>
+                <th class="py-3 px-3 min-w-[230px] sticky right-0 bg-[#fafafa] shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.06)]">操作</th>
+              </tr>
+            </thead>
+            <tbody id="applicationTableBody" class="divide-y divide-gray-100 text-xs"></tbody>
+          </table>
+        </div>
+        <!-- 分页底栏 -->
+        <div class="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <div>共 <span id="totalItemsCount" class="font-medium text-gray-800">0</span> 条记录</div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-1 border border-gray-200 rounded bg-gray-50">20条/页</span>
+            <button class="px-2.5 py-1 border border-gray-200 rounded hover:border-[#1890ff] text-gray-400" disabled>‹</button>
+            <button class="px-2.5 py-1 border border-[#1890ff] bg-[#1890ff] text-white rounded">1</button>
+            <button class="px-2.5 py-1 border border-gray-200 rounded hover:border-[#1890ff] text-gray-400" disabled>›</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 右侧抽屉：共创申请处理 -->
+  <div id="drawerMask" class="drawer-mask" onclick="closeDrawer()"></div>
+  <aside id="detailDrawer" class="drawer-panel">
+    <!-- 抽屉顶部栏 -->
+    <div class="px-6 py-3.5 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
+      <div class="flex items-center space-x-3">
+        <span class="text-base font-semibold text-gray-800">共创申请处理</span>
+        <span id="drawerHeaderId" class="text-xs text-gray-400 font-mono">#11</span>
+        <span id="drawerHeaderStatus" class="tag tag-orange">待动作初审</span>
+      </div>
+      <button onclick="closeDrawer()" class="text-gray-400 hover:text-gray-700 text-lg leading-none cursor-pointer">✕</button>
+    </div>
+
+    <!-- 用户信息摘要卡片 -->
+    <div class="px-6 py-3 bg-[#fafafa] border-b border-gray-200 flex items-center justify-between shrink-0">
+      <div class="flex items-center space-x-3">
+        <div id="drawerAvatar" class="w-10 h-10 rounded-full bg-[#13c2c2] text-white font-bold flex items-center justify-center text-sm">C</div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span id="drawerUserName" class="font-semibold text-gray-800 text-sm">Coco1</span>
+            <span id="drawerUserUid" class="text-xs text-gray-400">UID: 33722</span>
+          </div>
+          <div class="flex items-center space-x-2 mt-0.5">
+            <span id="drawerUserEmail" class="text-xs text-gray-600">zofkafco06@dbwot.com</span>
+            <button onclick="copyText(document.getElementById('drawerUserEmail').innerText)" class="text-[11px] text-[#1890ff] hover:underline">复制邮箱</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button class="ant-btn ant-btn-xs" onclick="copyUserInfo()">复制用户信息</button>
+        <button class="ant-btn ant-btn-xs" onclick="copyEmailTemplate()">复制邮件模板</button>
+      </div>
+    </div>
+
+    <!-- 分阶段 Tabs 导航栏 -->
+    <div class="px-6 border-b border-gray-200 bg-white flex items-center space-x-6 shrink-0">
+      <button id="tabBtnAudit" onclick="switchDrawerTab('audit')" class="py-2.5 text-xs font-medium border-b-2 border-[#1890ff] text-[#1890ff] cursor-pointer">
+        1. 初审与素材
+      </button>
+      <button id="tabBtnPublish" onclick="switchDrawerTab('publish')" class="py-2.5 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 cursor-pointer flex items-center space-x-1">
+        <span>2. 联合发布工作台</span>
+        <span id="publishLockBadge" class="text-[10px] px-1.5 py-0.2 rounded bg-gray-100 text-gray-400">初审通过后解锁</span>
+      </button>
+      <button id="tabBtnLogs" onclick="switchDrawerTab('logs')" class="py-2.5 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 cursor-pointer flex items-center space-x-1">
+        <span>3. 操作日志</span>
+        <span id="logCountBadge" class="text-[11px] px-1.5 rounded-full bg-gray-100 text-gray-600">0</span>
+      </button>
+    </div>
+
+    <!-- 抽屉内容滚动体 -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-5 bg-white">
+      
+      <!-- ================= TAB 1：初审与素材 ================= -->
+      <div id="tabPanelAudit" class="space-y-5">
+        <div class="grid grid-cols-4 gap-3 p-3.5 bg-gray-50 rounded border border-gray-100 text-xs">
+          <div><span class="text-gray-400 block">申请ID</span><span id="metaId" class="font-medium text-gray-800">11</span></div>
+          <div><span class="text-gray-400 block">当前状态</span><span id="metaStatus" class="font-medium text-gray-800">待动作初审</span></div>
+          <div><span class="text-gray-400 block">申请版本</span><span id="metaVersion" class="font-medium text-gray-800">V1</span></div>
+          <div><span class="text-gray-400 block">提交次数</span><span id="metaSubmitCount" class="font-medium text-gray-800">共 1 次，最新第 1 次</span></div>
+          <div><span class="text-gray-400 block">官方发布账号</span><span id="metaOfficialAccount" class="font-medium text-gray-800">TekXYZ (UID: 247)</span></div>
+          <div><span class="text-gray-400 block">最新提交时间</span><span id="metaSubmitTime" class="font-medium text-gray-800">2026-12-03 09:36:20</span></div>
+          <div><span class="text-gray-400 block">审核时间</span><span id="metaAuditTime" class="font-medium text-gray-800">-</span></div>
+          <div><span class="text-gray-400 block">审核人</span><span id="metaAuditor" class="font-medium text-gray-800">-</span></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-semibold text-gray-800 text-sm">创作者提交记录</h4>
+            <span class="text-xs text-gray-400">按提交时间倒序展示，可查看每次提交的标题、描述和原始素材</span>
+          </div>
+          <div class="border border-gray-200 rounded p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+              <div class="flex items-center space-x-2">
+                <span class="font-medium text-gray-800">第 1 次提交</span>
+                <span class="tag tag-blue">最新</span>
+                <span id="recordTime" class="text-xs text-gray-400">2026-12-03 09:36:20</span>
+              </div>
+              <button class="ant-btn ant-btn-xs" onclick="showToast('已触发原始素材包打包下载')">↓ 打包下载素材</button>
+            </div>
+            <div class="grid grid-cols-1 gap-2 text-xs">
+              <div class="flex">
+                <span class="w-20 text-gray-400 shrink-0">动作名称：</span>
+                <span id="recordSkillTitle" class="font-medium text-gray-800">www123</span>
+              </div>
+              <div class="flex">
+                <span class="w-20 text-gray-400 shrink-0">技能描述：</span>
+                <span id="recordSkillDesc" class="text-gray-600">To request changes, open your submission, update the description or upload new photos or videos, then resubmit it.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-semibold text-gray-800 text-sm">视频初审工作台</h4>
+            <span class="text-xs text-gray-400">支持在线预览原始动作视频、倍速查看</span>
+          </div>
+          <div class="bg-gray-900 rounded-lg overflow-hidden relative flex flex-col items-center justify-center p-4">
+            <div class="w-60 h-80 bg-gray-800 rounded border border-gray-700 flex flex-col items-center justify-center relative overflow-hidden">
+              <div class="text-4xl mb-2">🥋</div>
+              <div id="videoOverlayTitle" class="text-white text-xs font-medium px-3 text-center">动作演示预览素材</div>
+              <div class="text-gray-400 text-[11px] mt-1">1080×1920 · 00:14 · MP4</div>
+              <button onclick="showToast('正在播放原始提交视频预览...')" class="mt-4 w-10 h-10 rounded-full bg-[#1890ff] text-white flex items-center justify-center hover:bg-blue-400 cursor-pointer">▶</button>
+              <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[10px] text-gray-300 bg-black/50 px-2 py-1 rounded">
+                <span>0:00 / 0:14</span>
+                <span>1.0x ▾</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-200 pt-4">
+          <h4 class="font-semibold text-gray-800 text-sm mb-3">动作初审结论</h4>
+          <div class="bg-[#fafafa] p-4 rounded border border-gray-200 space-y-3">
+            <div class="flex items-center space-x-6">
+              <span class="text-xs text-gray-600 font-medium"><span class="text-red-500">*</span> 审核结果：</span>
+              <label class="inline-flex items-center space-x-1.5 cursor-pointer">
+                <input type="radio" name="auditDecision" value="pass" checked onchange="toggleRejectReasonBox()" />
+                <span class="text-xs text-gray-800 font-medium">通过（进入剪辑与联合发布）</span>
+              </label>
+              <label class="inline-flex items-center space-x-1.5 cursor-pointer">
+                <input type="radio" name="auditDecision" value="reject" onchange="toggleRejectReasonBox()" />
+                <span class="text-xs text-red-600 font-medium">不通过（驳回并通知用户修改）</span>
+              </label>
+            </div>
+
+            <div id="rejectReasonBox" class="hidden space-y-2 pt-2 border-t border-gray-200">
+              <div class="text-xs text-gray-600">快捷驳回原因（点击填入）：</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span onclick="appendRejectReason('动作示范不够标准，建议放慢关键发力动作重新拍摄。')" class="px-2 py-0.5 bg-white border border-gray-200 rounded text-xs text-gray-600 hover:border-[#1890ff] hover:text-[#1890ff] cursor-pointer">+ 动作不规范</span>
+                <span onclick="appendRejectReason('视频画面光线较暗或分辨率不足，请保持光线充足且画面清晰。')" class="px-2 py-0.5 bg-white border border-gray-200 rounded text-xs text-gray-600 hover:border-[#1890ff] hover:text-[#1890ff] cursor-pointer">+ 画质/光线不佳</span>
+                <span onclick="appendRejectReason('背景杂物较多或存在无关人员入镜，建议更换简洁背景。')" class="px-2 py-0.5 bg-white border border-gray-200 rounded text-xs text-gray-600 hover:border-[#1890ff] hover:text-[#1890ff] cursor-pointer">+ 背景杂乱</span>
+                <span onclick="appendRejectReason('动作名称与实际展示内容不符，请修改描述后重新提交。')" class="px-2 py-0.5 bg-white border border-gray-200 rounded text-xs text-gray-600 hover:border-[#1890ff] hover:text-[#1890ff] cursor-pointer">+ 图文不符</span>
+              </div>
+              <textarea id="rejectReasonInput" rows="2" class="ant-input h-auto py-1.5" placeholder="请输入具体修改意见（将同步记录至操作日志并用于邮件通知创作者）"></textarea>
+            </div>
+
+            <div class="pt-1">
+              <button class="ant-btn ant-btn-primary" onclick="submitInitialAudit()">确认审核</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2：联合发布工作台（仅初审通过后显示内容） ================= -->
+      <div id="tabPanelPublish" class="hidden space-y-5">
+        <!-- 未通过初审时的拦截提示态 -->
+        <div id="publishLockedState" class="py-16 text-center space-y-3 border border-dashed border-gray-200 rounded-lg bg-gray-50">
+          <div class="text-3xl">🔒</div>
+          <div class="text-sm font-medium text-gray-700">联合发布工作台尚未解锁</div>
+          <p class="text-xs text-gray-500 max-w-md mx-auto">只有在「动作初审」环节审核通过后，才会显示并解锁联合发布工作台（含基础信息配置、多语言文案、教学视频及封面图上传）。</p>
+          <button class="ant-btn ant-btn-primary ant-btn-xs mt-2" onclick="switchDrawerTab('audit')">返回动作初审</button>
+        </div>
+
+        <!-- 初审通过后的完整联合发布工作台 -->
+        <div id="publishUnlockedContent" class="hidden space-y-5">
+          <div class="bg-[#e6f7ff] border border-[#91d5ff] rounded px-3.5 py-2 text-xs text-gray-700">
+            完成官方剪辑成片上传与多语言内容配置后，填写「技能发布信息（推送给用户）」说明编辑调整点，点击「标记制作完成并联合发布」后用户将一并收到消息。
+          </div>
+
+          <!-- 基础信息 -->
+          <div class="space-y-3">
+            <h4 class="font-semibold text-gray-800 text-sm border-l-4 border-[#1890ff] pl-2">基础信息</h4>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 官方发布账号</label>
+                <select id="pubAccount" class="ant-input">
+                  <option value="TekXYZ (UID: 247)">TekXYZ (UID: 247)</option>
+                  <option value="TekXYZ Official Coach (UID: 102)">TekXYZ Official Coach (UID: 102)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 技能分类</label>
+                <select id="pubCategory" class="ant-input">
+                  <option value="核心与平衡 (Core & Balance)">核心与平衡 (Core & Balance)</option>
+                  <option value="敏捷与步法 (Footwork & Agility)">敏捷与步法 (Footwork & Agility)</option>
+                  <option value="力量与爆发 (Power & Strength)">力量与爆发 (Power & Strength)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 难度等级</label>
+                <select id="pubDifficulty" class="ant-input">
+                  <option value="3星">3星（进阶）</option>
+                  <option value="1星">1星（入门）</option>
+                  <option value="2星">2星（初级）</option>
+                  <option value="4星">4星（高阶）</option>
+                  <option value="5星">5星（大师）</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 展示排序权重</label>
+                <input type="number" id="pubSort" class="ant-input" value="10" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 多语言内容配置 -->
+          <div class="space-y-3 border-t border-gray-100 pt-4">
+            <div class="flex items-center justify-between">
+              <h4 class="font-semibold text-gray-800 text-sm border-l-4 border-[#1890ff] pl-2">多语言内容</h4>
+              <div class="flex items-center space-x-1" id="langTabs">
+                <button type="button" onclick="switchLang('en')" id="langBtn-en" class="px-2.5 py-1 text-xs rounded bg-[#1890ff] text-white">English (英语)*</button>
+                <button type="button" onclick="switchLang('fr')" id="langBtn-fr" class="px-2.5 py-1 text-xs rounded bg-gray-100 text-gray-600 hover:bg-gray-200">Français (法语)</button>
+                <button type="button" onclick="switchLang('es')" id="langBtn-es" class="px-2.5 py-1 text-xs rounded bg-gray-100 text-gray-600 hover:bg-gray-200">Español (西班牙语)</button>
+                <button type="button" onclick="switchLang('ja')" id="langBtn-ja" class="px-2.5 py-1 text-xs rounded bg-gray-100 text-gray-600 hover:bg-gray-200">日本語 (日语)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 bg-[#fafafa] p-3.5 rounded border border-gray-200">
+              <div>
+                <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 封面图 (9:16)</label>
+                <div onclick="showToast('已模拟上传高清封面图 cover_v1.jpg')" class="border-2 border-dashed border-gray-300 rounded-lg h-40 flex flex-col items-center justify-center text-gray-400 hover:border-[#1890ff] hover:text-[#1890ff] cursor-pointer bg-white">
+                  <span class="text-2xl mb-1">☁</span>
+                  <span class="text-xs font-medium">上传封面图</span>
+                  <span class="text-[10px] mt-1">建议 720×1280px</span>
+                </div>
+              </div>
+              <div class="col-span-2 space-y-2.5">
+                <div>
+                  <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 技能名称 (<span id="currentLangLabel">English</span>)</label>
+                  <input type="text" id="langSkillTitle" class="ant-input" oninput="saveCurrentLangDraft()" placeholder="输入对应语言的技能标题" />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 技能说明 (<span id="currentLangLabel2">English</span>)</label>
+                  <textarea id="langSkillDesc" rows="3" class="ant-input h-auto py-1.5" oninput="saveCurrentLangDraft()" placeholder="输入对应语言的动作要点与训练说明"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 教学视频上传 -->
+          <div class="border-t border-gray-100 pt-4">
+            <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 官方精剪教学视频</label>
+            <div onclick="markVideoUploaded()" id="editedVideoUploadBox" class="border-2 border-dashed border-gray-300 rounded p-4 text-center hover:border-[#1890ff] cursor-pointer bg-[#fafafa] transition-colors">
+              <div class="text-xl text-gray-400" id="editedVideoIcon">🎬</div>
+              <div class="text-xs text-gray-700 font-medium mt-1" id="editedVideoTitle">点击上传编辑好的教学成片视频</div>
+              <div class="text-[11px] text-gray-400" id="editedVideoSub">支持 MP4 / MOV，建议竖屏 9:16（720×1280px）</div>
+            </div>
+          </div>
+
+          <!-- 新增：* 技能发布信息（推送给用户） —— 还原截图样式与字数统计 -->
+          <div class="border-t border-gray-100 pt-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs text-gray-700 font-medium">
+                <span class="text-red-500">*</span> 技能发布信息（推送给用户）
+              </label>
+              <div class="flex items-center space-x-1.5 text-[11px]">
+                <span class="text-gray-400">快捷填入：</span>
+                <span onclick="appendPushMsg('已优化画面裁剪与节奏剪辑，补充了多语言动作要点说明。')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-[#e6f7ff] hover:text-[#1890ff] rounded cursor-pointer text-gray-600">+ 画面与文案优化</span>
+                <span onclick="appendPushMsg('已添加官方标准节拍音效与慢动作细节标注，提升跟练体验。')" class="px-1.5 py-0.5 bg-gray-100 hover:bg-[#e6f7ff] hover:text-[#1890ff] rounded cursor-pointer text-gray-600">+ 音效与细节标注</span>
+              </div>
+            </div>
+            <div class="relative border border-gray-200 rounded bg-white focus-within:border-[#1890ff] focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+              <textarea
+                id="skillPushMessage"
+                rows="4"
+                maxlength="500"
+                oninput="updatePushMsgCount()"
+                class="w-full p-2.5 text-xs text-gray-800 border-0 focus:outline-none resize-y bg-transparent"
+                placeholder="该内容会显示在 Skill Preview Ready 消息详情中"
+              ></textarea>
+              <div class="px-2.5 pb-1.5 text-right text-[11px] text-gray-400 select-none">
+                <span id="pushMsgCharCount">0</span> / 500
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部发布操作流按钮组 -->
+          <div class="border-t border-gray-200 pt-4 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <button class="ant-btn" onclick="savePublishDraft()">保存草稿</button>
+              <button class="ant-btn ant-btn-warning" onclick="sendToUserConfirm()">发送用户定稿确认</button>
+            </div>
+            <button class="ant-btn ant-btn-primary" onclick="confirmCoPublish()">标记制作完成并联合发布</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 3：操作日志 ================= -->
+      <div id="tabPanelLogs" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="font-semibold text-gray-800 text-sm">操作日志</h4>
+            <p class="text-xs text-gray-400">记录该共创申请全生命周期的所有审核、剪辑、消息推送、上架、下架及终止操作</p>
+          </div>
+          <span class="text-xs text-gray-500">自动留痕 · 不可篡改</span>
+        </div>
+        <div class="border border-gray-200 rounded overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#fafafa] border-b border-gray-200 text-gray-600 font-medium">
+                <th class="py-2.5 px-3 w-40">操作时间</th>
+                <th class="py-2.5 px-3 w-28">操作人</th>
+                <th class="py-2.5 px-3 w-32">操作</th>
+                <th class="py-2.5 px-3">详情</th>
+              </tr>
+            </thead>
+            <tbody id="drawerLogsTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- 通用原因确认弹窗 -->
+  <div id="actionModalMask" class="hidden fixed inset-0 bg-black/45 z-[1000] flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="font-semibold text-gray-800 text-sm">确认操作</h3>
+        <button onclick="closeActionModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p id="modalDesc" class="text-gray-600">确定要执行此操作吗？</p>
+        <div id="modalReasonGroup">
+          <label class="block text-gray-600 mb-1">操作原因（将同步记录至操作日志）：</label>
+          <textarea id="modalReasonInput" rows="3" class="ant-input h-auto py-1.5" placeholder="请输入操作原因或备注说明..."></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex justify-end space-x-2">
+        <button class="ant-btn" onclick="closeActionModal()">取消</button>
+        <button id="modalConfirmBtn" class="ant-btn ant-btn-primary">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局轻提示 Toast -->
+  <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-[1100] space-y-2 pointer-events-none"></div>
+
+  <script>
+    const ALL_STATUSES = [
+      '待动作初审',
+      '初审未通过',
+      '剪辑跟进/制作中',
+      '待用户定稿',
+      '待联合发布',
+      '已上线',
+      '已下架',
+      '已终止合作'
+    ];
+
+    const APPROVED_STATUSES = ['剪辑跟进/制作中', '待用户定稿', '待联合发布', '已上线', '已下架'];
+
+    const INITIAL_DATA = [
+      {
+        id: 11,
+        skillName: 'www123',
+        desc: 'To request changes, open your submission, update the description or upload new photos or videos, then resubmit it.',
+        userName: 'Coco1',
+        uid: '33722',
+        avatarBg: '#13c2c2',
+        email: 'zofkafco06@dbwot.com',
+        publisher: '待联合发布账号',
+        publisherUid: '-',
+        submitTime: '2026-12-03 09:36:20',
+        submitCount: 1,
+        status: '待动作初审',
+        skillCode: '-',
+        version: 'V1',
+        auditor: '-',
+        auditTime: '-',
+        videoUploaded: false,
+        pushMessage: '',
+        langs: { en: { title: 'www123', desc: 'To request changes, open your submission...' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-12-03 09:36:20', operator: 'Coco1 (创作者)', action: '提交共创申请', detail: '第 1 次提交原始动作视频素材，进入待动作初审队列' }
+        ]
+      },
+      {
+        id: 10,
+        skillName: 'Rome test',
+        desc: 'Dynamic footwork transition drill for beginners with balance recovery.',
+        userName: 'Rome',
+        uid: '86',
+        avatarBg: '#2f54eb',
+        email: 'rome@tekxyz.com',
+        publisher: 'TekXYZ',
+        publisherUid: '247',
+        submitTime: '2026-12-03 08:53:59',
+        submitCount: 1,
+        status: '已上线',
+        skillCode: '技能 29',
+        version: '当前 V1',
+        auditor: '运营专员',
+        auditTime: '2026-12-03 09:10:12',
+        videoUploaded: true,
+        pushMessage: '已优化画面构图并添加多语言动作提示，现已正式联合发布上线！',
+        langs: { en: { title: 'Rome test', desc: 'Dynamic footwork transition drill' }, fr: { title: 'Test de Rome', desc: 'Exercice de jeu de jambes' }, es: { title: 'Prueba de Roma', desc: 'Ejercicio de juego de pies' }, ja: { title: 'ローマテスト', desc: 'フットワーク練習' } },
+        logs: [
+          { time: '2026-12-03 09:20:00', operator: '运营专员', action: '正式联合发布', detail: '完成双账号联合发布并上线，技能编号：技能 29 (V1)；同步推送消息：已优化画面构图并添加多语言动作提示，现已正式联合发布上线！' },
+          { time: '2026-12-03 09:10:12', operator: '运营专员', action: '动作初审通过', detail: '初审通过，分配官方发布账号 TekXYZ (UID: 247)' },
+          { time: '2026-12-03 08:53:59', operator: 'Rome (创作者)', action: '提交共创申请', detail: '第 1 次提交动作素材' }
+        ]
+      },
+      {
+        id: 9,
+        skillName: '小虎',
+        desc: 'Explosive core rotation movement with resistance band.',
+        userName: 'Coco1',
+        uid: '33722',
+        avatarBg: '#13c2c2',
+        email: 'zofkafco06@dbwot.com',
+        publisher: 'TekXYZ',
+        publisherUid: '247',
+        submitTime: '2026-12-02 11:11:13',
+        submitCount: 2,
+        status: '已下架',
+        skillCode: '技能 28',
+        version: '当前 V3',
+        auditor: '运营专员',
+        auditTime: '2026-12-02 12:00:00',
+        videoUploaded: true,
+        pushMessage: '已根据 V3 反馈重新调整封面比例与结尾慢动作回放。',
+        langs: { en: { title: 'Little Tiger Core', desc: 'Explosive core rotation movement' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-12-02 16:40:10', operator: '运营专员', action: '下架技能', detail: '原因：封面比例需要重新调整优化' },
+          { time: '2026-12-02 14:15:00', operator: '运营专员', action: '正式联合发布', detail: '上线版本 V3' }
+        ]
+      },
+      {
+        id: 8,
+        skillName: '小虎2',
+        desc: 'Quick agility ladder combination for speed control.',
+        userName: 'Coco1',
+        uid: '33722',
+        avatarBg: '#13c2c2',
+        email: 'zofkafco06@dbwot.com',
+        publisher: '待联合发布账号',
+        publisherUid: '-',
+        submitTime: '2026-12-02 11:09:46',
+        submitCount: 1,
+        status: '待动作初审',
+        skillCode: '-',
+        version: '-',
+        auditor: '-',
+        auditTime: '-',
+        videoUploaded: false,
+        pushMessage: '',
+        langs: { en: { title: '小虎2', desc: 'Quick agility ladder combination' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-12-02 11:09:46', operator: 'Coco1 (创作者)', action: '提交共创申请', detail: '第 1 次提交动作素材' }
+        ]
+      },
+      {
+        id: 7,
+        skillName: 'Max-Max',
+        desc: 'Advanced balance hold on unstable surface for 30 seconds.',
+        userName: 'GaGa',
+        uid: '33721',
+        avatarBg: '#fa8c16',
+        email: 'hamachip1@imawe.com',
+        publisher: 'TekXYZ',
+        publisherUid: '247',
+        submitTime: '2026-12-02 11:05:45',
+        submitCount: 1,
+        status: '剪辑跟进/制作中',
+        skillCode: '-',
+        version: '制作中',
+        auditor: '运营专员',
+        auditTime: '2026-12-02 11:30:00',
+        videoUploaded: false,
+        pushMessage: '',
+        langs: { en: { title: 'Max-Max Balance Hold', desc: 'Advanced balance hold on unstable surface' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-12-02 11:30:00', operator: '运营专员', action: '动作初审通过', detail: '初审通过，进入剪辑跟进与联合发布配置阶段' },
+          { time: '2026-12-02 11:05:45', operator: 'GaGa (创作者)', action: '提交共创申请', detail: '第 1 次提交动作素材' }
+        ]
+      },
+      {
+        id: 6,
+        skillName: 'Max002',
+        desc: 'Blurred video submission during indoor night lighting.',
+        userName: 'Max',
+        uid: '164',
+        avatarBg: '#8c8c8c',
+        email: '1007375545@qq.com',
+        publisher: '待联合发布账号',
+        publisherUid: '-',
+        submitTime: '2026-12-01 09:16:35',
+        submitCount: 1,
+        status: '初审未通过',
+        skillCode: '-',
+        version: '-',
+        auditor: '运营专员',
+        auditTime: '2026-12-01 10:05:11',
+        videoUploaded: false,
+        pushMessage: '',
+        langs: { en: { title: 'Max002', desc: '' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-12-01 10:05:11', operator: '运营专员', action: '初审未通过', detail: '驳回原因：视频画面光线较暗或分辨率不足，请重新拍摄上传' },
+          { time: '2026-12-01 09:16:35', operator: 'Max (创作者)', action: '提交共创申请', detail: '第 1 次提交动作素材' }
+        ]
+      },
+      {
+        id: 5,
+        skillName: 'Lynn Agility Combo',
+        desc: 'Side-to-side reactive sprint step with visual cue.',
+        userName: 'Lynn',
+        uid: '458',
+        avatarBg: '#722ed1',
+        email: '519311571@qq.com',
+        publisher: 'TekXYZ',
+        publisherUid: '247',
+        submitTime: '2026-11-30 07:18:59',
+        submitCount: 1,
+        status: '待用户定稿',
+        skillCode: '-',
+        version: 'V1 待确认',
+        auditor: '运营专员',
+        auditTime: '2026-11-30 08:00:00',
+        videoUploaded: true,
+        pushMessage: '已剪辑去除冗余停顿，增加起始倒计时提示与动作发力字幕，请确认效果。',
+        langs: { en: { title: 'Lynn Agility Combo', desc: 'Side-to-side reactive sprint step' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-11-30 14:20:00', operator: '运营专员', action: '发送用户定稿确认', detail: '推送用户消息：已剪辑去除冗余停顿，增加起始倒计时提示与动作发力字幕，请确认效果。' },
+          { time: '2026-11-30 08:00:00', operator: '运营专员', action: '动作初审通过', detail: '初审通过' }
+        ]
+      },
+      {
+        id: 2,
+        skillName: 'Core Control for Balanced Power',
+        desc: 'Full body stability sequence for intermediate athletes.',
+        userName: 'Sia',
+        uid: '33730',
+        avatarBg: '#52c41a',
+        email: 'semhaze72@gkrewe.com',
+        publisher: 'TekXYZ',
+        publisherUid: '247',
+        submitTime: '2026-11-17 07:01:24',
+        submitCount: 1,
+        status: '已终止合作',
+        skillCode: '-',
+        version: '-',
+        auditor: '运营专员',
+        auditTime: '2026-11-17 09:00:00',
+        videoUploaded: false,
+        pushMessage: '',
+        langs: { en: { title: 'Core Control for Balanced Power', desc: '' }, fr: { title: '', desc: '' }, es: { title: '', desc: '' }, ja: { title: '', desc: '' } },
+        logs: [
+          { time: '2026-11-18 11:20:00', operator: '运营专员', action: '终止合作', detail: '原因：创作者主动申请取消本次共创合作' }
+        ]
+      }
+    ];
+
+    let appData = JSON.parse(JSON.stringify(INITIAL_DATA));
+    let selectedStatuses = [];
+    let quickTabFilter = 'ALL';
+    let selectedRowIds = new Set();
+    let activeDrawerId = null;
+    let activeDrawerTab = 'audit';
+    let activeLang = 'en';
+
+    function init() {
+      renderStatusDropdown();
+      renderQuickTabs();
+      applyFilters();
+
+      document.addEventListener('click', (e) => {
+        const box = document.getElementById('statusMultiSelectBox');
+        if (box && !box.contains(e.target)) {
+          document.getElementById('statusDropdownMenu').classList.add('hidden');
+        }
+      });
+    }
+
+    function renderQuickTabs() {
+      const tabs = [
+        { key: 'ALL', label: '全部申请', count: appData.length },
+        { key: '待动作初审', label: '待动作初审', count: appData.filter(i => i.status === '待动作初审').length },
+        { key: '剪辑跟进/制作中', label: '剪辑制作中', count: appData.filter(i => i.status === '剪辑跟进/制作中').length },
+        { key: '待用户定稿', label: '待用户定稿', count: appData.filter(i => i.status === '待用户定稿').length },
+        { key: '已上线', label: '已上线', count: appData.filter(i => i.status === '已上线').length },
+        { key: '已下架', label: '已下架', count: appData.filter(i => i.status === '已下架').length },
+        { key: 'CLOSED', label: '未通过/已终止', count: appData.filter(i => ['初审未通过', '已终止合作'].includes(i.status)).length }
+      ];
+
+      const container = document.getElementById('quickTabs');
+      container.innerHTML = tabs.map(t => {
+        const isActive = quickTabFilter === t.key;
+        return `
+          <button onclick="setQuickTab('${t.key}')" class="px-3 py-2 text-xs font-medium border-b-2 transition-colors flex items-center space-x-1.5 whitespace-nowrap cursor-pointer ${isActive ? 'border-[#1890ff] text-[#1890ff]' : 'border-transparent text-gray-600 hover:text-[#1890ff]'}">
+            <span>${t.label}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] ${isActive ? 'bg-[#e6f7ff] text-[#1890ff]' : 'bg-gray-100 text-gray-500'}">${t.count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setQuickTab(key) {
+      quickTabFilter = key;
+      selectedStatuses = [];
+      renderStatusDropdown();
+      renderQuickTabs();
+      applyFilters();
+    }
+
+    function renderStatusDropdown() {
+      const listEl = document.getElementById('statusOptionsList');
+      listEl.innerHTML = ALL_STATUSES.map(st => {
+        const checked = selectedStatuses.includes(st);
+        return `
+          <label class="flex items-center px-3 py-1.5 hover:bg-gray-50 cursor-pointer text-xs space-x-2">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSingleStatus('${st}')" class="rounded cursor-pointer" />
+            <span class="text-gray-700">${st}</span>
+          </label>
+        `;
+      }).join('');
+
+      const tagsBox = document.getElementById('selectedStatusTags');
+      if (selectedStatuses.length === 0) {
+        tagsBox.innerHTML = '<span class="text-gray-400">请选择状态（可多选）</span>';
+      } else {
+        tagsBox.innerHTML = selectedStatuses.map(st => `
+          <span class="inline-flex items-center bg-[#f0f2f5] text-gray-700 px-1.5 py-0.5 rounded text-[11px]">
+            ${st}
+            <span onclick="event.stopPropagation(); toggleSingleStatus('${st}')" class="ml-1 text-gray-400 hover:text-gray-700 cursor-pointer">×</span>
+          </span>
+        `).join('');
+      }
+    }
+
+    function toggleStatusDropdown() {
+      document.getElementById('statusDropdownMenu').classList.toggle('hidden');
+    }
+
+    function toggleSingleStatus(st) {
+      quickTabFilter = 'ALL';
+      renderQuickTabs();
+      if (selectedStatuses.includes(st)) {
+        selectedStatuses = selectedStatuses.filter(item => item !== st);
+      } else {
+        selectedStatuses.push(st);
+      }
+      renderStatusDropdown();
+      applyFilters();
+    }
+
+    function selectAllStatuses() {
+      quickTabFilter = 'ALL';
+      selectedStatuses = [...ALL_STATUSES];
+      renderQuickTabs();
+      renderStatusDropdown();
+      applyFilters();
+    }
+
+    function clearSelectedStatuses() {
+      selectedStatuses = [];
+      renderStatusDropdown();
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const pubKw = document.getElementById('filterPublisher').value.trim().toLowerCase();
+      const skillKw = document.getElementById('filterSkillName').value.trim().toLowerCase();
+      const emailKw = document.getElementById('filterEmail').value.trim().toLowerCase();
+      const dateStart = document.getElementById('filterDateStart').value;
+      const dateEnd = document.getElementById('filterDateEnd').value;
+
+      const filtered = appData.filter(item => {
+        if (quickTabFilter !== 'ALL') {
+          if (quickTabFilter === 'CLOSED') {
+            if (!['初审未通过', '已终止合作'].includes(item.status)) return false;
+          } else if (item.status !== quickTabFilter) {
+            return false;
+          }
+        }
+        if (selectedStatuses.length > 0 && !selectedStatuses.includes(item.status)) return false;
+        if (pubKw && !(`${item.publisher} ${item.id} ${item.userName}`.toLowerCase().includes(pubKw))) return false;
+        if (skillKw && !item.skillName.toLowerCase().includes(skillKw)) return false;
+        if (emailKw && !item.email.toLowerCase().includes(emailKw)) return false;
+        const itemDate = item.submitTime.slice(0, 10);
+        if (dateStart && itemDate < dateStart) return false;
+        if (dateEnd && itemDate > dateEnd) return false;
+        return true;
+      });
+
+      renderTable(filtered);
+    }
+
+    function resetFilters() {
+      selectedStatuses = [];
+      quickTabFilter = 'ALL';
+      document.getElementById('filterPublisher').value = '';
+      document.getElementById('filterSkillName').value = '';
+      document.getElementById('filterEmail').value = '';
+      document.getElementById('filterDateStart').value = '';
+      document.getElementById('filterDateEnd').value = '';
+      renderStatusDropdown();
+      renderQuickTabs();
+      applyFilters();
+    }
+
+    function getStatusTagHtml(status) {
+      const map = {
+        '待动作初审': 'tag-orange',
+        '初审未通过': 'tag-red',
+        '剪辑跟进/制作中': 'tag-blue',
+        '待用户定稿': 'tag-purple',
+        '待联合发布': 'tag-cyan',
+        '已上线': 'tag-green',
+        '已下架': 'tag-gray',
+        '已终止合作': 'tag-red'
+      };
+      return `<span class="tag ${map[status] || 'tag-gray'}">${status}</span>`;
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('applicationTableBody');
+      document.getElementById('totalItemsCount').innerText = list.length;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-12 text-center text-gray-400">暂无符合条件的共创申请记录</td></tr>`;
+        updateBatchToolbar();
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => {
+        const isChecked = selectedRowIds.has(item.id);
+        const canOffline = item.status === '已上线';
+        const canTerminate = !['已终止合作', '初审未通过'].includes(item.status);
+        const canDelete = ['初审未通过', '已下架', '已终止合作'].includes(item.status);
+
+        let primaryActionLabel = '查看';
+        if (item.status === '待动作初审') primaryActionLabel = '初审';
+        else if (APPROVED_STATUSES.includes(item.status) && item.status !== '已上线') primaryActionLabel = '发布配置';
+
+        return `
+          <tr class="hover:bg-[#f5f7fa] transition-colors ${isChecked ? 'bg-[#e6f7ff]/50' : ''}">
+            <td class="py-3 px-3 text-center">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleRowSelect(${item.id})" class="cursor-pointer rounded" />
+            </td>
+            <td class="py-3 px-3 font-mono text-gray-700">${item.id}</td>
+            <td class="py-3 px-3 font-medium text-gray-800">
+              <span class="hover:text-[#1890ff] cursor-pointer" onclick="openDrawer(${item.id})">${item.skillName}</span>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center space-x-2">
+                <div class="w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0" style="background:${item.avatarBg}">${item.userName[0].toUpperCase()}</div>
+                <div>
+                  <div class="text-gray-800 leading-tight">${item.userName}</div>
+                  <div class="text-[11px] text-gray-400">UID: ${item.uid}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center space-x-1.5 group">
+                <span class="text-gray-700 select-all">${item.email}</span>
+                <button onclick="copyText('${item.email}')" title="复制邮箱" class="opacity-0 group-hover:opacity-100 text-[#1890ff] text-[11px] hover:underline cursor-pointer">复制</button>
+              </div>
+            </td>
+            <td class="py-3 px-3">
+              ${item.publisher === 'TekXYZ'
+                ? `<div class="flex items-center space-x-1.5"><span class="w-4 h-4 rounded-full bg-[#52c41a] text-white text-[10px] inline-flex items-center justify-center font-bold">Z</span><div><div class="text-gray-800">TekXYZ</div><div class="text-[11px] text-gray-400">UID: 247</div></div></div>`
+                : `<span class="text-gray-400">待联合发布账号</span>`
+              }
+            </td>
+            <td class="py-3 px-3 text-gray-600 font-mono text-[12px]">${item.submitTime}</td>
+            <td class="py-3 px-3">
+              <div class="text-gray-700">共 ${item.submitCount} 次</div>
+              <div class="text-[11px] text-gray-400">最新第 ${item.submitCount} 次</div>
+            </td>
+            <td class="py-3 px-3">${getStatusTagHtml(item.status)}</td>
+            <td class="py-3 px-3 text-gray-600">
+              <div>${item.skillCode}</div>
+              <div class="text-[11px] text-gray-400">${item.version}</div>
+            </td>
+            <td class="py-3 px-3 sticky right-0 bg-white shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.06)]">
+              <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                <button onclick="openDrawer(${item.id})" class="ant-btn ant-btn-xs ant-btn-primary">${primaryActionLabel}</button>
+                ${canOffline ? `<button onclick="openSingleActionModal(${item.id}, 'offline')" class="ant-btn ant-btn-xs ant-btn-warning">下架</button>` : ''}
+                ${canTerminate ? `<button onclick="openSingleActionModal(${item.id}, 'terminate')" class="ant-btn ant-btn-xs ant-btn-warning">终止合作</button>` : ''}
+                ${canDelete ? `<button onclick="openSingleActionModal(${item.id}, 'delete')" class="ant-btn ant-btn-xs ant-btn-danger">删除</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      updateBatchToolbar();
+    }
+
+    function toggleRowSelect(id) {
+      if (selectedRowIds.has(id)) selectedRowIds.delete(id);
+      else selectedRowIds.add(id);
+      applyFilters();
+    }
+
+    function toggleSelectAll(checkbox) {
+      if (checkbox.checked) {
+        appData.forEach(item => selectedRowIds.add(item.id));
+      } else {
+        selectedRowIds.clear();
+      }
+      applyFilters();
+    }
+
+    function updateBatchToolbar() {
+      const count = selectedRowIds.size;
+      document.getElementById('selectedCount').innerText = count;
+      const disabled = count === 0;
+      ['btnBatchApprove', 'btnBatchOffline', 'btnBatchTerminate', 'btnBatchDelete'].forEach(btnId => {
+        const el = document.getElementById(btnId);
+        el.disabled = disabled;
+        el.style.opacity = disabled ? '0.45' : '1';
+      });
+    }
+
+    function batchAction(type) {
+      if (selectedRowIds.size === 0) return;
+      const ids = Array.from(selectedRowIds);
+      const labelMap = {
+        approve: '批量初审通过',
+        offline: '批量下架',
+        terminate: '批量终止合作',
+        delete: '批量删除'
+      };
+      openActionModal({
+        title: `${labelMap[type]}（共 ${ids.length} 项）`,
+        desc: `确定要对选中的 ${ids.length} 条共创申请执行「${labelMap[type]}」操作吗？`,
+        showReason: type !== 'approve',
+        onConfirm: (reason) => {
+          const now = getNowStr();
+          if (type === 'delete') {
+            appData = appData.filter(item => !selectedRowIds.has(item.id));
+          } else {
+            appData.forEach(item => {
+              if (!selectedRowIds.has(item.id)) return;
+              if (type === 'approve') {
+                item.status = '剪辑跟进/制作中';
+                item.publisher = 'TekXYZ';
+                item.publisherUid = '247';
+                item.logs.unshift({ time: now, operator: '运营专员', action: '批量初审通过', detail: '初审通过，解锁联合发布工作台' });
+              } else if (type === 'offline') {
+                item.status = '已下架';
+                item.logs.unshift({ time: now, operator: '运营专员', action: '批量下架', detail: `原因：${reason || '运营批量下架处理'}` });
+              } else if (type === 'terminate') {
+                item.status = '已终止合作';
+                item.logs.unshift({ time: now, operator: '运营专员', action: '批量终止合作', detail: `原因：${reason || '运营批量终止合作'}` });
+              }
+            });
+          }
+          selectedRowIds.clear();
+          document.getElementById('selectAllCheckbox').checked = false;
+          renderQuickTabs();
+          applyFilters();
+          showToast(`已完成${labelMap[type]}`);
+        }
+      });
+    }
+
+    function openSingleActionModal(id, type) {
+      const item = appData.find(i => i.id === id);
+      if (!item) return;
+      const map = {
+        offline: { title: `下架技能 - #${id} ${item.skillName}`, desc: '下架后前台用户将无法继续训练该共创动作，可随时在联合发布工作台重新上架。' },
+        terminate: { title: `终止合作 - #${id} ${item.skillName}`, desc: '终止合作后该申请将关闭，联合发布工作台将被锁定。' },
+        delete: { title: `删除申请记录 - #${id} ${item.skillName}`, desc: '删除后记录将从列表中移除，此操作不可恢复。' }
+      };
+      openActionModal({
+        title: map[type].title,
+        desc: map[type].desc,
+        showReason: type !== 'delete',
+        onConfirm: (reason) => {
+          const now = getNowStr();
+          if (type === 'delete') {
+            appData = appData.filter(i => i.id !== id);
+            selectedRowIds.delete(id);
+          } else if (type === 'offline') {
+            item.status = '已下架';
+            item.logs.unshift({ time: now, operator: '运营专员', action: '下架技能', detail: `原因：${reason || '运营手动下架'}` });
+          } else if (type === 'terminate') {
+            item.status = '已终止合作';
+            item.logs.unshift({ time: now, operator: '运营专员', action: '终止合作', detail: `原因：${reason || '运营手动终止合作'}` });
+          }
+          renderQuickTabs();
+          applyFilters();
+          if (activeDrawerId === id) {
+            if (type === 'delete') closeDrawer();
+            else renderDrawerContent();
+          }
+          showToast('操作已执行并记录至操作日志');
+        }
+      });
+    }
+
+    function openDrawer(id) {
+      activeDrawerId = id;
+      const item = appData.find(i => i.id === id);
+      if (!item) return;
+
+      activeDrawerTab = APPROVED_STATUSES.includes(item.status) ? 'publish' : 'audit';
+      renderDrawerContent();
+
+      document.getElementById('drawerMask').classList.add('open');
+      document.getElementById('detailDrawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerMask').classList.remove('open');
+      document.getElementById('detailDrawer').classList.remove('open');
+      activeDrawerId = null;
+    }
+
+    function renderDrawerContent() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+
+      const isApproved = APPROVED_STATUSES.includes(item.status);
+
+      document.getElementById('drawerHeaderId').innerText = `#${item.id}`;
+      document.getElementById('drawerHeaderStatus').outerHTML = `<span id="drawerHeaderStatus">${getStatusTagHtml(item.status)}</span>`;
+      document.getElementById('drawerAvatar').innerText = item.userName[0].toUpperCase();
+      document.getElementById('drawerAvatar').style.background = item.avatarBg;
+      document.getElementById('drawerUserName').innerText = item.userName;
+      document.getElementById('drawerUserUid').innerText = `UID: ${item.uid}`;
+      document.getElementById('drawerUserEmail').innerText = item.email;
+
+      document.getElementById('metaId').innerText = item.id;
+      document.getElementById('metaStatus').innerText = item.status;
+      document.getElementById('metaVersion').innerText = item.version;
+      document.getElementById('metaSubmitCount').innerText = `共 ${item.submitCount} 次，最新第 ${item.submitCount} 次`;
+      document.getElementById('metaOfficialAccount').innerText = item.publisher === 'TekXYZ' ? 'TekXYZ (UID: 247)' : '待分配';
+      document.getElementById('metaSubmitTime').innerText = item.submitTime;
+      document.getElementById('metaAuditTime').innerText = item.auditTime;
+      document.getElementById('metaAuditor').innerText = item.auditor;
+
+      document.getElementById('recordTime').innerText = item.submitTime;
+      document.getElementById('recordSkillTitle').innerText = item.skillName;
+      document.getElementById('recordSkillDesc').innerText = item.desc;
+      document.getElementById('videoOverlayTitle').innerText = item.skillName;
+
+      const lockBadge = document.getElementById('publishLockBadge');
+      if (isApproved) {
+        lockBadge.innerText = '已解锁';
+        lockBadge.className = 'text-[10px] px-1.5 py-0.2 rounded bg-[#f6ffed] text-[#52c41a] border border-[#b7eb8f]';
+        document.getElementById('publishLockedState').classList.add('hidden');
+        document.getElementById('publishUnlockedContent').classList.remove('hidden');
+      } else {
+        lockBadge.innerText = '初审通过后解锁';
+        lockBadge.className = 'text-[10px] px-1.5 py-0.2 rounded bg-gray-100 text-gray-400';
+        document.getElementById('publishLockedState').classList.remove('hidden');
+        document.getElementById('publishUnlockedContent').classList.add('hidden');
+      }
+
+      // 渲染视频上传状态与「技能发布信息（推送给用户）」
+      renderVideoUploadState(item);
+      const pushInput = document.getElementById('skillPushMessage');
+      pushInput.value = item.pushMessage || '';
+      document.getElementById('pushMsgCharCount').innerText = pushInput.value.length;
+
+      switchLang(activeLang);
+
+      document.getElementById('logCountBadge').innerText = item.logs.length;
+      document.getElementById('drawerLogsTableBody').innerHTML = item.logs.map(log => `
+        <tr class="hover:bg-gray-50">
+          <td class="py-2.5 px-3 font-mono text-gray-500">${log.time}</td>
+          <td class="py-2.5 px-3 text-gray-800 font-medium">${log.operator}</td>
+          <td class="py-2.5 px-3"><span class="tag tag-blue">${log.action}</span></td>
+          <td class="py-2.5 px-3 text-gray-600">${log.detail}</td>
+        </tr>
+      `).join('');
+
+      switchDrawerTab(activeDrawerTab);
+    }
+
+    function renderVideoUploadState(item) {
+      const box = document.getElementById('editedVideoUploadBox');
+      const icon = document.getElementById('editedVideoIcon');
+      const title = document.getElementById('editedVideoTitle');
+      const sub = document.getElementById('editedVideoSub');
+
+      if (item.videoUploaded) {
+        box.className = 'border border-[#b7eb8f] rounded p-4 text-center cursor-pointer bg-[#f6ffed] transition-colors';
+        icon.innerText = '✅';
+        title.innerText = `已上传精剪成片：edited_${item.skillName.replace(/\s+/g, '_')}_final.mp4`;
+        title.className = 'text-xs text-[#389e0d] font-medium mt-1';
+        sub.innerText = '点击可重新替换成片视频 · 1080×1920 MP4';
+      } else {
+        box.className = 'border-2 border-dashed border-gray-300 rounded p-4 text-center hover:border-[#1890ff] cursor-pointer bg-[#fafafa] transition-colors';
+        icon.innerText = '🎬';
+        title.innerText = '点击上传编辑好的教学成片视频';
+        title.className = 'text-xs text-gray-700 font-medium mt-1';
+        sub.innerText = '支持 MP4 / MOV，建议竖屏 9:16（720×1280px）';
+      }
+    }
+
+    function markVideoUploaded() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      item.videoUploaded = true;
+      renderVideoUploadState(item);
+      showToast('已上传编辑好的教学成片视频');
+    }
+
+    function updatePushMsgCount() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      const val = document.getElementById('skillPushMessage').value;
+      document.getElementById('pushMsgCharCount').innerText = val.length;
+      if (item) item.pushMessage = val;
+    }
+
+    function appendPushMsg(text) {
+      const el = document.getElementById('skillPushMessage');
+      el.value = el.value ? `${el.value} ${text}` : text;
+      updatePushMsgCount();
+    }
+
+    function switchDrawerTab(tab) {
+      activeDrawerTab = tab;
+      ['audit', 'publish', 'logs'].forEach(t => {
+        const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const panel = document.getElementById(`tabPanel${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (t === tab) {
+          btn.classList.add('border-[#1890ff]', 'text-[#1890ff]');
+          btn.classList.remove('border-transparent', 'text-gray-500');
+          panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('border-[#1890ff]', 'text-[#1890ff]');
+          btn.classList.add('border-transparent', 'text-gray-500');
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function toggleRejectReasonBox() {
+      const val = document.querySelector('input[name="auditDecision"]:checked').value;
+      const box = document.getElementById('rejectReasonBox');
+      if (val === 'reject') box.classList.remove('hidden');
+      else box.classList.add('hidden');
+    }
+
+    function appendRejectReason(text) {
+      const input = document.getElementById('rejectReasonInput');
+      input.value = input.value ? `${input.value}；${text}` : text;
+    }
+
+    function submitInitialAudit() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+
+      const decision = document.querySelector('input[name="auditDecision"]:checked').value;
+      const now = getNowStr();
+
+      if (decision === 'pass') {
+        item.status = '剪辑跟进/制作中';
+        item.publisher = 'TekXYZ';
+        item.publisherUid = '247';
+        item.auditor = '运营专员';
+        item.auditTime = now;
+        item.logs.unshift({
+          time: now,
+          operator: '运营专员',
+          action: '动作初审通过',
+          detail: '动作初审通过，已解锁联合发布工作台'
+        });
+        showToast('初审已通过！联合发布工作台已解锁');
+        activeDrawerTab = 'publish';
+      } else {
+        const reason = document.getElementById('rejectReasonInput').value.trim();
+        if (!reason) {
+          showToast('请填写或选择驳回原因后再确认');
+          return;
+        }
+        item.status = '初审未通过';
+        item.auditor = '运营专员';
+        item.auditTime = now;
+        item.logs.unshift({
+          time: now,
+          operator: '运营专员',
+          action: '初审未通过',
+          detail: `驳回原因：${reason}`
+        });
+        showToast('已驳回该申请，联合发布工作台保持锁定');
+      }
+
+      renderQuickTabs();
+      applyFilters();
+      renderDrawerContent();
+    }
+
+    function switchLang(lang) {
+      activeLang = lang;
+      const labels = { en: 'English', fr: 'Français', es: 'Español', ja: '日本語' };
+      document.getElementById('currentLangLabel').innerText = labels[lang];
+      document.getElementById('currentLangLabel2').innerText = labels[lang];
+
+      ['en', 'fr', 'es', 'ja'].forEach(l => {
+        const btn = document.getElementById(`langBtn-${l}`);
+        if (l === lang) {
+          btn.className = 'px-2.5 py-1 text-xs rounded bg-[#1890ff] text-white';
+        } else {
+          btn.className = 'px-2.5 py-1 text-xs rounded bg-gray-100 text-gray-600 hover:bg-gray-200';
+        }
+      });
+
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (item && item.langs[lang]) {
+        document.getElementById('langSkillTitle').value = item.langs[lang].title || '';
+        document.getElementById('langSkillDesc').value = item.langs[lang].desc || '';
+      }
+    }
+
+    function saveCurrentLangDraft() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      item.langs[activeLang] = {
+        title: document.getElementById('langSkillTitle').value,
+        desc: document.getElementById('langSkillDesc').value
+      };
+    }
+
+    function savePublishDraft() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      const now = getNowStr();
+      item.logs.unshift({
+        time: now,
+        operator: '运营专员',
+        action: '保存发布草稿',
+        detail: `已保存多语言文案及技能发布信息草稿（当前分类：${document.getElementById('pubCategory').value}）`
+      });
+      renderDrawerContent();
+      showToast('草稿已保存并写入操作日志');
+    }
+
+    function sendToUserConfirm() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      const pushMsg = document.getElementById('skillPushMessage').value.trim();
+      if (!pushMsg) {
+        showToast('请先填写「技能发布信息（推送给用户）」，说明编辑调整内容');
+        document.getElementById('skillPushMessage').focus();
+        return;
+      }
+      const now = getNowStr();
+      item.status = '待用户定稿';
+      item.logs.unshift({
+        time: now,
+        operator: '运营专员',
+        action: '发送用户定稿确认',
+        detail: `向创作者 (${item.email}) 发送 Skill Preview Ready 通知；推送详情：${pushMsg}`
+      });
+      renderQuickTabs();
+      applyFilters();
+      renderDrawerContent();
+      showToast('已发送用户定稿确认，用户将收到调整说明消息');
+    }
+
+    function confirmCoPublish() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      const enTitle = item.langs.en.title.trim();
+      if (!enTitle) {
+        showToast('请至少完善 English (英语) 技能名称后再发布');
+        switchLang('en');
+        return;
+      }
+
+      const pushMsg = document.getElementById('skillPushMessage').value.trim();
+      if (!pushMsg) {
+        showToast('请填写必填项「技能发布信息（推送给用户）」，用户将一并收到消息');
+        document.getElementById('skillPushMessage').focus();
+        return;
+      }
+
+      const missingLangs = ['fr', 'es', 'ja'].filter(l => !item.langs[l].title.trim());
+      const doPublish = () => {
+        const now = getNowStr();
+        item.status = '已上线';
+        item.skillName = enTitle;
+        item.skillCode = item.skillCode === '-' ? `技能 ${30 + item.id}` : item.skillCode;
+        item.version = '当前 V1';
+        item.logs.unshift({
+          time: now,
+          operator: '运营专员',
+          action: '标记制作完成并发布',
+          detail: `双账号联合发布成功（账号：${document.getElementById('pubAccount').value}，编号：${item.skillCode}）；同步向用户推送消息：${pushMsg}`
+        });
+        renderQuickTabs();
+        applyFilters();
+        renderDrawerContent();
+        showToast('已标记制作完成并联合发布，用户已一并收到调整消息！');
+      };
+
+      if (missingLangs.length > 0) {
+        openActionModal({
+          title: '多语言完整性提醒',
+          desc: `检测到 ${missingLangs.join(', ').toUpperCase()} 语种标题尚未填写，系统将自动使用 English 内容作为默认缺省值并正式上线，是否继续？`,
+          showReason: false,
+          onConfirm: () => doPublish()
+        });
+      } else {
+        doPublish();
+      }
+    }
+
+    let modalConfirmCallback = null;
+    function openActionModal({ title, desc, showReason = true, onConfirm }) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalDesc').innerText = desc;
+      document.getElementById('modalReasonInput').value = '';
+      document.getElementById('modalReasonGroup').style.display = showReason ? 'block' : 'none';
+      modalConfirmCallback = onConfirm;
+      document.getElementById('actionModalMask').classList.remove('hidden');
+    }
+
+    function closeActionModal() {
+      document.getElementById('actionModalMask').classList.add('hidden');
+      modalConfirmCallback = null;
+    }
+
+    document.getElementById('modalConfirmBtn').onclick = () => {
+      const reason = document.getElementById('modalReasonInput').value.trim();
+      if (modalConfirmCallback) modalConfirmCallback(reason);
+      closeActionModal();
+    };
+
+    function copyText(text) {
+      navigator.clipboard?.writeText(text);
+      showToast(`已复制：${text}`);
+    }
+
+    function copyUserInfo() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      copyText(`昵称: ${item.userName} | UID: ${item.uid} | 邮箱: ${item.email}`);
+    }
+
+    function copyEmailTemplate() {
+      const item = appData.find(i => i.id === activeDrawerId);
+      if (!item) return;
+      copyText(`Hi ${item.userName}, 关于您提交的共创动作「${item.skillName}」(ID: #${item.id}) 最新审核与制作进度通知...`);
+    }
+
+    function getNowStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'bg-gray-800 text-white text-xs px-4 py-2 rounded shadow-lg transition-opacity duration-300';
+      el.innerText = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function resetDemoData() {
+      appData = JSON.parse(JSON.stringify(INITIAL_DATA));
+      selectedRowIds.clear();
+      resetFilters();
+      if (activeDrawerId) closeDrawer();
+      showToast('演示数据已恢复初始状态');
+    }
+
+    init();
+  </script>
+</body>
+</html>
