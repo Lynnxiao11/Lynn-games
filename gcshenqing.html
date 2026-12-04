@@ -422,7 +422,6 @@
 
       <!-- ================= TAB 2：联合发布工作台（仅初审通过后显示内容） ================= -->
       <div id="tabPanelPublish" class="hidden space-y-5">
-        <!-- 未通过初审时的拦截提示态 -->
         <div id="publishLockedState" class="py-16 text-center space-y-3 border border-dashed border-gray-200 rounded-lg bg-gray-50">
           <div class="text-3xl">🔒</div>
           <div class="text-sm font-medium text-gray-700">联合发布工作台尚未解锁</div>
@@ -430,13 +429,11 @@
           <button class="ant-btn ant-btn-primary ant-btn-xs mt-2" onclick="switchDrawerTab('audit')">返回动作初审</button>
         </div>
 
-        <!-- 初审通过后的完整联合发布工作台 -->
         <div id="publishUnlockedContent" class="hidden space-y-5">
           <div class="bg-[#e6f7ff] border border-[#91d5ff] rounded px-3.5 py-2 text-xs text-gray-700">
             完成官方剪辑成片上传与多语言内容配置后，填写「技能发布信息（推送给用户）」说明编辑调整点，点击「标记制作完成并联合发布」后用户将一并收到消息。
           </div>
 
-          <!-- 基础信息 -->
           <div class="space-y-3">
             <h4 class="font-semibold text-gray-800 text-sm border-l-4 border-[#1890ff] pl-2">基础信息</h4>
             <div class="grid grid-cols-2 gap-4">
@@ -472,7 +469,6 @@
             </div>
           </div>
 
-          <!-- 多语言内容配置 -->
           <div class="space-y-3 border-t border-gray-100 pt-4">
             <div class="flex items-center justify-between">
               <h4 class="font-semibold text-gray-800 text-sm border-l-4 border-[#1890ff] pl-2">多语言内容</h4>
@@ -506,7 +502,6 @@
             </div>
           </div>
 
-          <!-- 教学视频上传 -->
           <div class="border-t border-gray-100 pt-4">
             <label class="block text-xs text-gray-600 mb-1"><span class="text-red-500">*</span> 官方精剪教学视频</label>
             <div onclick="markVideoUploaded()" id="editedVideoUploadBox" class="border-2 border-dashed border-gray-300 rounded p-4 text-center hover:border-[#1890ff] cursor-pointer bg-[#fafafa] transition-colors">
@@ -516,7 +511,7 @@
             </div>
           </div>
 
-          <!-- 新增：* 技能发布信息（推送给用户） —— 还原截图样式与字数统计 -->
+          <!-- * 技能发布信息（推送给用户） -->
           <div class="border-t border-gray-100 pt-4 space-y-1.5">
             <div class="flex items-center justify-between">
               <label class="block text-xs text-gray-700 font-medium">
@@ -543,7 +538,6 @@
             </div>
           </div>
 
-          <!-- 底部发布操作流按钮组 -->
           <div class="border-t border-gray-200 pt-4 flex items-center justify-between">
             <div class="flex items-center space-x-2">
               <button class="ant-btn" onclick="savePublishDraft()">保存草稿</button>
@@ -602,6 +596,35 @@
     </div>
   </div>
 
+  <!-- 批量操作状态校验拦截提示弹窗（严格按需求图样式与文案设计） -->
+  <div id="batchValidationModal" class="hidden fixed inset-0 bg-black/45 z-[1050] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 border border-gray-100">
+      <div class="flex items-center space-x-2.5 text-base font-bold text-gray-900">
+        <span class="w-6 h-6 rounded-full bg-amber-50 border border-amber-300 text-amber-600 inline-flex items-center justify-center text-sm">⚠</span>
+        <span>无法执行批量操作</span>
+      </div>
+
+      <p id="batchValSummary" class="mt-3.5 text-sm text-gray-800 leading-relaxed">
+        当前选中的 8 条申请中，只有 2 条符合初审通过条件。
+      </p>
+
+      <ul class="mt-3 space-y-1.5 pl-5 list-disc text-sm text-gray-700">
+        <li id="batchValValidLine">符合条件：2 条（待初审）</li>
+        <li id="batchValInvalidLine">不符合条件：6 条（其他状态）</li>
+      </ul>
+
+      <p id="batchValGuide" class="mt-4 text-sm text-gray-800 leading-relaxed">
+        当前选中的申请包含不符合操作条件的工单，请取消选择其他状态的申请，仅对符合条件的工单进行操作。
+      </p>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeBatchValidationModal()" class="px-4 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-medium cursor-pointer transition-colors">
+          我知道了
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全局轻提示 Toast -->
   <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-[1100] space-y-2 pointer-events-none"></div>
 
@@ -618,6 +641,30 @@
     ];
 
     const APPROVED_STATUSES = ['剪辑跟进/制作中', '待用户定稿', '待联合发布', '已上线', '已下架'];
+
+    // 批量操作前后端统一状态流转白名单规则（防止已上线/已下架/已终止等被误改）
+    const BATCH_RULES = {
+      approve: {
+        actionLabel: '初审通过',
+        allowedStatuses: ['待动作初审'],
+        allowedDesc: '待动作初审'
+      },
+      offline: {
+        actionLabel: '下架',
+        allowedStatuses: ['已上线'],
+        allowedDesc: '已上线'
+      },
+      terminate: {
+        actionLabel: '终止合作',
+        allowedStatuses: ['待动作初审', '剪辑跟进/制作中', '待用户定稿', '待联合发布', '已上线', '已下架'],
+        allowedDesc: '未终止/未驳回状态'
+      },
+      delete: {
+        actionLabel: '删除',
+        allowedStatuses: ['初审未通过', '已下架', '已终止合作'],
+        allowedDesc: '初审未通过/已下架/已终止合作'
+      }
+    };
 
     const INITIAL_DATA = [
       {
@@ -824,6 +871,7 @@
     let selectedStatuses = [];
     let quickTabFilter = 'ALL';
     let selectedRowIds = new Set();
+    let currentFilteredIds = [];
     let activeDrawerId = null;
     let activeDrawerTab = 'audit';
     let activeLang = 'en';
@@ -952,6 +1000,7 @@
         return true;
       });
 
+      currentFilteredIds = filtered.map(i => i.id);
       renderTable(filtered);
     }
 
@@ -985,6 +1034,13 @@
     function renderTable(list) {
       const tbody = document.getElementById('applicationTableBody');
       document.getElementById('totalItemsCount').innerText = list.length;
+
+      const selectAllEl = document.getElementById('selectAllCheckbox');
+      if (list.length > 0 && list.every(i => selectedRowIds.has(i.id))) {
+        selectAllEl.checked = true;
+      } else {
+        selectAllEl.checked = false;
+      }
 
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="11" class="py-12 text-center text-gray-400">暂无符合条件的共创申请记录</td></tr>`;
@@ -1065,9 +1121,9 @@
 
     function toggleSelectAll(checkbox) {
       if (checkbox.checked) {
-        appData.forEach(item => selectedRowIds.add(item.id));
+        currentFilteredIds.forEach(id => selectedRowIds.add(id));
       } else {
-        selectedRowIds.clear();
+        currentFilteredIds.forEach(id => selectedRowIds.delete(id));
       }
       applyFilters();
     }
@@ -1083,8 +1139,50 @@
       });
     }
 
+    // 前端 + 后端双层批量状态校验函数
+    function validateBatchSelection(type, items) {
+      const rule = BATCH_RULES[type];
+      if (!rule) return { ok: false };
+      const validItems = items.filter(item => rule.allowedStatuses.includes(item.status));
+      const invalidItems = items.filter(item => !rule.allowedStatuses.includes(item.status));
+      return {
+        ok: invalidItems.length === 0 && validItems.length > 0,
+        total: items.length,
+        validCount: validItems.length,
+        invalidCount: invalidItems.length,
+        rule
+      };
+    }
+
+    function showBatchValidationModal(valResult) {
+      const { total, validCount, invalidCount, rule } = valResult;
+      document.getElementById('batchValSummary').innerText =
+        `当前选中的 ${total} 条申请中，只有 ${validCount} 条符合${rule.actionLabel}条件。`;
+      document.getElementById('batchValValidLine').innerText =
+        `符合条件：${validCount} 条（${rule.allowedDesc}）`;
+      document.getElementById('batchValInvalidLine').innerText =
+        `不符合条件：${invalidCount} 条（其他状态）`;
+      document.getElementById('batchValGuide').innerText =
+        `当前选中的申请包含不符合操作条件的工单，请取消选择其他状态的申请，仅对符合条件的工单进行操作。`;
+
+      document.getElementById('batchValidationModal').classList.remove('hidden');
+    }
+
+    function closeBatchValidationModal() {
+      document.getElementById('batchValidationModal').classList.add('hidden');
+    }
+
     function batchAction(type) {
       if (selectedRowIds.size === 0) return;
+
+      // 1. 前端状态校验：限制混合状态与非法状态操作
+      const selectedItems = appData.filter(item => selectedRowIds.has(item.id));
+      const frontCheck = validateBatchSelection(type, selectedItems);
+      if (!frontCheck.ok) {
+        showBatchValidationModal(frontCheck);
+        return;
+      }
+
       const ids = Array.from(selectedRowIds);
       const labelMap = {
         approve: '批量初审通过',
@@ -1094,9 +1192,17 @@
       };
       openActionModal({
         title: `${labelMap[type]}（共 ${ids.length} 项）`,
-        desc: `确定要对选中的 ${ids.length} 条共创申请执行「${labelMap[type]}」操作吗？`,
+        desc: `确定要对选中的 ${ids.length} 条符合条件的共创申请执行「${labelMap[type]}」操作吗？`,
         showReason: type !== 'approve',
         onConfirm: (reason) => {
+          // 2. 模拟后端提交二次校验：防止并发或状态已被修改导致误改已上线/已下架/已终止工单
+          const latestSelected = appData.filter(item => selectedRowIds.has(item.id));
+          const backendCheck = validateBatchSelection(type, latestSelected);
+          if (!backendCheck.ok) {
+            showBatchValidationModal(backendCheck);
+            return;
+          }
+
           const now = getNowStr();
           if (type === 'delete') {
             appData = appData.filter(item => !selectedRowIds.has(item.id));
@@ -1107,6 +1213,8 @@
                 item.status = '剪辑跟进/制作中';
                 item.publisher = 'TekXYZ';
                 item.publisherUid = '247';
+                item.auditor = '运营专员';
+                item.auditTime = now;
                 item.logs.unshift({ time: now, operator: '运营专员', action: '批量初审通过', detail: '初审通过，解锁联合发布工作台' });
               } else if (type === 'offline') {
                 item.status = '已下架';
@@ -1220,7 +1328,6 @@
         document.getElementById('publishUnlockedContent').classList.add('hidden');
       }
 
-      // 渲染视频上传状态与「技能发布信息（推送给用户）」
       renderVideoUploadState(item);
       const pushInput = document.getElementById('skillPushMessage');
       pushInput.value = item.pushMessage || '';
