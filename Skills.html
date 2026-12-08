@@ -1,0 +1,3454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TekXYZ 后台管理系统 - 官方技能</title>
+  <style>
+    /* ==================== 1. 全局设计令牌与重置样式 (纯原生 CSS3，零外部依赖) ==================== */
+    :root {
+      --primary: #1677ff;
+      --primary-hover: #4096ff;
+      --primary-bg: #e6f4ff;
+      --primary-border: #91caff;
+      --sidebar-bg: #192231;
+      --sidebar-hover: rgba(255, 255, 255, 0.06);
+      --bg-page: #f0f2f5;
+      --bg-card: #ffffff;
+      --text-main: #1f2937;
+      --text-secondary: #4b5563;
+      --text-muted: #9ca3af;
+      --border-color: #e5e7eb;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-xl: 0 20px 35px -10px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: all 0.16s ease;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* ==================== 2. 整体布局骨架 ==================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* 左侧暗色侧边栏 */
+    .sidebar {
+      width: 220px;
+      background: var(--sidebar-bg);
+      color: #cbd5e1;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .sidebar-logo {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .logo-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #a3e635;
+      color: #111827;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-text {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.3px;
+    }
+    .logo-text span { color: #a3e635; }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px 8px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      color: #ffffff;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      margin-top: 4px;
+    }
+
+    .nav-sublist {
+      padding: 4px 0 4px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-subitem {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 8px 24px;
+      border-radius: var(--radius-md);
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    .nav-subitem:hover {
+      color: #ffffff;
+      background: var(--sidebar-hover);
+    }
+
+    .nav-subitem.merged {
+      color: #64748b;
+      font-size: 12px;
+      cursor: default;
+    }
+    .nav-subitem.merged span:first-child {
+      text-decoration: line-through;
+    }
+    .merged-tag {
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .nav-subitem.active {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(22, 119, 255, 0.35);
+    }
+
+    /* 右侧主体区域 */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* 顶部面包屑栏 */
+    .topbar {
+      height: 48px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .breadcrumb .sep { color: #cbd5e1; }
+    .breadcrumb .muted { color: var(--text-muted); }
+    .breadcrumb .current { color: var(--text-main); font-weight: 600; }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .proto-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+      font-weight: 500;
+    }
+    .dot-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #d97706;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .role-tag {
+      background: #f3f4f6;
+      color: #6b7280;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    /* 多页签栏 */
+    .page-tabs-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+    }
+
+    .page-tab {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: #f3f4f6;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .page-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    /* 主工作区容器 */
+    .workspace {
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 1920px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* 顶部提示通知条 */
+    .notice-banner {
+      background: var(--primary-bg);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #0958d9;
+    }
+    .notice-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 通用卡片容器 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* ==================== 3. 筛选查询栏 ==================== */
+    .filter-card {
+      padding: 14px 16px;
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+    .filter-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-field label {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      font-size: 12px;
+      min-width: 52px;
+    }
+    .input-ctrl {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-ctrl:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+    }
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* 通用按钮 */
+    .btn {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-default {
+      background: #ffffff;
+      color: var(--text-secondary);
+      border: 1px solid #d1d5db;
+    }
+    .btn-default:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-soft-primary {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+    .btn-soft-primary:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    /* ==================== 4. 合并后的技能分类横向拖拽栏 ==================== */
+    .category-section {
+      padding: 14px 16px;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .hint-pill {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #dbeafe;
+    }
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .category-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      user-select: none;
+    }
+
+    .cat-pill {
+      flex-shrink: 0;
+      padding: 7px 13px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid #e2e8f0;
+      background: #f3f4f6;
+      color: #374151;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: grab;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.12s;
+    }
+    .cat-pill:hover {
+      background: #e5e7eb;
+    }
+    .cat-pill:active {
+      cursor: grabbing;
+    }
+    .cat-pill.fixed-all {
+      cursor: pointer;
+      background: #f8fafc;
+      font-weight: 600;
+    }
+    .cat-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(22, 119, 255, 0.25);
+    }
+    .cat-pill .count-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #ffffff;
+      color: #64748b;
+    }
+    .cat-pill.active .count-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .cat-pill .drag-dots {
+      opacity: 0.45;
+      letter-spacing: -1px;
+      font-size: 11px;
+    }
+    .cat-pill:hover .drag-dots {
+      opacity: 0.9;
+    }
+
+    /* 拖拽放置指示线 */
+    .dragging-tab {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+    .drag-over-tab-left {
+      box-shadow: -3px 0 0 0 var(--primary) !important;
+      background-color: #eff6ff !important;
+    }
+    .drag-over-tab-right {
+      box-shadow: 3px 0 0 0 var(--primary) !important;
+      background-color: #eff6ff !important;
+    }
+
+    /* ==================== 5. 列表工具栏、表格与卡片排序视图 ==================== */
+    .table-card {
+      overflow: hidden;
+    }
+
+    .toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bulk-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .btn-bulk {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .btn-bulk:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-bulk.danger {
+      color: var(--danger);
+    }
+    .btn-bulk.danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+    .view-tab-btn {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: #475569;
+    }
+    .view-tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* 数据表格 */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.skills-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12px;
+    }
+    .skills-table th {
+      padding: 11px 12px;
+      background: #fafafa;
+      color: #4b5563;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+    .skills-table td {
+      padding: 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    .skills-table tbody tr {
+      background: #ffffff;
+      transition: background 0.14s;
+    }
+    .skills-table tbody tr:hover {
+      background: #f0f7ff;
+    }
+    .skills-table tbody tr.is-hidden-row {
+      background: #f9fafb;
+      opacity: 0.78;
+    }
+
+    .dragging-row {
+      opacity: 0.45;
+      background: #eff6ff !important;
+    }
+    .drag-over-row {
+      border-top: 2px solid var(--primary) !important;
+    }
+
+    .sort-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .row-drag-handle {
+      cursor: grab;
+      color: #94a3b8;
+      font-weight: 700;
+      letter-spacing: -1px;
+      padding: 2px 4px;
+    }
+    .row-drag-handle:hover {
+      color: var(--primary);
+    }
+    .rank-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #eff6ff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .arrow-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .arrow-btn {
+      font-size: 9px;
+      line-height: 1;
+      color: #64748b;
+      padding: 1px 3px;
+    }
+    .arrow-btn:hover:not(:disabled) {
+      color: var(--primary);
+    }
+
+    /* 技能封面微缩图 */
+    .thumb-box {
+      width: 52px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(145deg, #34d399 0%, #2563eb 55%, #1e1b4b 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .thumb-play {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.88);
+      color: #0f172a;
+      font-size: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 1px;
+    }
+
+    /* 状态徽标 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-published {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+    .badge-draft {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-color: var(--warning-border);
+    }
+    .badge-offline {
+      background: #f3f4f6;
+      color: #6b7280;
+      border-color: #e5e7eb;
+    }
+    .badge-hidden {
+      background: var(--purple-bg);
+      color: var(--purple);
+      border-color: var(--purple-border);
+      margin-left: 4px;
+    }
+
+    /* 精简后的 5 个操作按钮 */
+    .op-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+    .op-btn {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .op-detail { background: #eff6ff; color: #1677ff; }
+    .op-detail:hover { background: #dbeafe; }
+    .op-edit { background: #f3f4f6; color: #374151; }
+    .op-edit:hover { background: #e5e7eb; }
+    .op-hide { background: #fffbeb; color: #d97706; }
+    .op-hide:hover { background: #fef3c7; }
+    .op-hide.active { background: #f3e8ff; color: #7c3aed; }
+    .op-offline { background: #fff7ed; color: #ea580c; }
+    .op-offline:hover { background: #ffedd5; }
+    .op-offline.republish { background: #f0fdf4; color: #16a34a; }
+    .op-delete { background: #fef2f2; color: #dc2626; }
+    .op-delete:hover { background: #fee2e2; }
+
+    /* 图四样式卡片排序视图 */
+    .sort-cards-wrapper {
+      padding: 16px;
+      background: #f8fafc;
+    }
+    .sort-cards-header {
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sort-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sort-card-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: grab;
+      box-shadow: var(--shadow-xs);
+    }
+    .sort-card-item:hover {
+      border-color: var(--primary);
+    }
+    .sort-card-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .sort-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-circle-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4b5563;
+    }
+    .icon-circle-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: var(--primary);
+    }
+
+    /* 空状态 */
+    .empty-box {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* ==================== 6. 弹窗通用与多语言分类表单弹窗 (复刻图六) ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden {
+      display: none !important;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      width: 100%;
+      max-width: 780px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      animation: modalFadeIn 0.16s ease-out;
+    }
+    .modal-box.sm { max-width: 440px; }
+    .modal-box.md { max-width: 620px; }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .modal-close {
+      font-size: 20px;
+      line-height: 1;
+      color: #9ca3af;
+      padding: 2px 6px;
+    }
+    .modal-close:hover { color: #374151; }
+
+    .modal-body {
+      padding: 20px 24px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 12px 24px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #ffffff;
+    }
+
+    /* 多语言配置勾选行 */
+    .lang-config-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .lang-config-label {
+      font-weight: 600;
+      color: #374151;
+    }
+    .lang-checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #374151;
+      user-select: none;
+    }
+    .lang-checkbox-label.locked {
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .required-tag {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* 多语言页签栏 */
+    .lang-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 20px;
+    }
+    .lang-tab-btn {
+      padding: 0 2px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4b5563;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .lang-tab-btn:hover {
+      color: var(--primary);
+    }
+    .lang-tab-btn.active {
+      color: var(--primary);
+      font-weight: 600;
+      border-bottom-color: var(--primary);
+    }
+
+    /* 双栏表单 (左侧封面 + 右侧名称/副标题/说明) */
+    .cat-form-grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 24px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 680px) {
+      .cat-form-grid {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+    }
+
+    .form-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .form-label {
+      width: 56px;
+      text-align: right;
+      color: #374151;
+      padding-top: 6px;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+    .form-label .star {
+      color: #ef4444;
+      margin-right: 2px;
+    }
+
+    /* 封面上传虚线框 */
+    .cover-upload-wrapper {
+      flex: 1;
+    }
+    .cover-dropzone {
+      width: 100%;
+      height: 152px;
+      border: 1px dashed #d1d5db;
+      border-radius: var(--radius-md);
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .cover-dropzone:hover {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+    .cover-placeholder {
+      text-align: center;
+      padding: 12px;
+      color: #6b7280;
+    }
+    .cover-preview-box {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    .cover-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cover-overlay-actions {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .cover-preview-box:hover .cover-overlay-actions {
+      opacity: 1;
+    }
+
+    /* 带字数统计的输入框与文本域 */
+    .counted-field {
+      flex: 1;
+      position: relative;
+    }
+    .counted-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 58px 0 10px;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      outline: none;
+    }
+    .counted-input:focus, .counted-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+    }
+    .char-counter-inline {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: #9ca3af;
+      pointer-events: none;
+    }
+    .counted-textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 8px 10px 24px;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+    .char-counter-bottom {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      font-size: 11px;
+      color: #9ca3af;
+      pointer-events: none;
+    }
+
+    /* 基础设置区块 */
+    .basic-settings-card {
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .basic-settings-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 12px;
+    }
+
+    /* 数字步进器 */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .stepper-btn {
+      width: 30px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4b5563;
+      background: #ffffff;
+    }
+    .stepper-btn:hover {
+      background: #f3f4f6;
+      color: var(--primary);
+    }
+    .stepper-input {
+      width: 56px;
+      height: 28px;
+      border: none;
+      border-left: 1px solid #e5e7eb;
+      border-right: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 12px;
+      outline: none;
+    }
+
+    /* ==================== 7. 右侧抽屉 (新增 / 编辑官方技能，复刻图七) ==================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(15, 23, 42, 0.48);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.hidden {
+      display: none !important;
+    }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 820px;
+      height: 100vh;
+      background: #ffffff;
+      box-shadow: -12px 0 36px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      animation: drawerSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes drawerSlideIn {
+      from { transform: translateX(100%); opacity: 0.7; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .drawer-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: #ffffff;
+    }
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .drawer-info-banner {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-section-head {
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .drawer-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .drawer-section-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    /* 基础信息 2x2 网格 */
+    .basic-2x2-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 20px;
+    }
+    @media (max-width: 680px) {
+      .basic-2x2-grid { grid-template-columns: 1fr; }
+    }
+
+    .vertical-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vertical-label {
+      font-size: 12px;
+      color: #374151;
+      font-weight: 500;
+    }
+    .vertical-label .star {
+      color: #ef4444;
+      margin-right: 3px;
+    }
+
+    .full-stepper {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .full-stepper-btn {
+      width: 34px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4b5563;
+      background: #fafafa;
+      font-size: 14px;
+    }
+    .full-stepper-btn:hover {
+      background: #f1f5f9;
+      color: var(--primary);
+    }
+    .full-stepper-input {
+      flex: 1;
+      height: 100%;
+      border: none;
+      border-left: 1px solid #e5e7eb;
+      border-right: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 12px;
+      outline: none;
+    }
+
+    /* 多语言配置容器框 */
+    .skill-lang-box {
+      border: 1px solid #f1f5f9;
+      background: #fafafa;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      font-size: 12px;
+    }
+
+    /* 技能多语言双栏布局 */
+    .skill-i18n-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .skill-i18n-grid { grid-template-columns: 1fr; }
+    }
+
+    .skill-cover-dropzone {
+      width: 100%;
+      height: 168px;
+      border: 1px dashed #d1d5db;
+      border-radius: var(--radius-md);
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .skill-cover-dropzone:hover {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+
+    .helper-note {
+      font-size: 11px;
+      color: #9ca3af;
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+
+    /* @ 提及联想浮层 */
+    .mention-dropdown {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 4px);
+      width: 240px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      z-index: 30;
+      padding: 4px;
+    }
+    .mention-option {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #1f2937;
+      text-align: left;
+    }
+    .mention-option:hover {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    /* 教学视频大虚线框 */
+    .skill-video-dropzone {
+      width: 100%;
+      height: 132px;
+      border: 1px dashed #d1d5db;
+      border-radius: var(--radius-md);
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .skill-video-dropzone:hover {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+    .video-selected-card {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* 抽屉底部粘性栏 */
+    .drawer-footer {
+      padding: 12px 24px;
+      border-top: 1px solid #e5e7eb;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .btn-publish-green {
+      background: #52c41a;
+      color: #ffffff;
+    }
+    .btn-publish-green:hover {
+      background: #73d13d;
+    }
+
+    /* Toast 提示 */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast-item {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #ffffff;
+      background: #111827;
+      box-shadow: var(--shadow-md);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+    }
+    .toast-item.success { background: #15803d; }
+    .toast-item.warning { background: #b45309; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 全局轻提示容器 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app-shell">
+    <!-- ==================== 1. 左侧暗色侧边栏 ==================== -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-badge">Z</div>
+        <div class="logo-text">Tek<span>XYZ</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="javascript:void(0)" class="nav-item">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>首页</span>
+          </span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>用户管理</span>
+          </span>
+          <span>⌄</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            <span>练球中心</span>
+          </span>
+          <span>⌄</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>内容管理</span>
+          </span>
+          <span>⌄</span>
+        </a>
+
+        <!-- 技能专区（体现技能分类已合并至官方技能） -->
+        <div class="nav-group-header">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>技能专区</span>
+          </span>
+          <span>⌃</span>
+        </div>
+        <div class="nav-sublist">
+          <a href="javascript:void(0)" class="nav-subitem"><span>基础训练</span></a>
+          <div class="nav-subitem merged" title="已根据运营优化意见合并至官方技能顶部板块">
+            <span>技能分类</span>
+            <span class="merged-tag">已合并</span>
+          </div>
+          <a href="javascript:void(0)" class="nav-subitem active">
+            <span>官方技能</span>
+            <span>●</span>
+          </a>
+          <a href="javascript:void(0)" class="nav-subitem"><span>认证审核</span></a>
+          <a href="javascript:void(0)" class="nav-subitem"><span>共创审核</span></a>
+          <a href="javascript:void(0)" class="nav-subitem"><span>技能专区 Tutorials</span></a>
+          <a href="javascript:void(0)" class="nav-subitem"><span>技能专区 FAQ</span></a>
+        </div>
+
+        <a href="javascript:void(0)" class="nav-item">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>系统管理</span>
+          </span>
+          <span>⌄</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- ==================== 2. 右侧主内容区 ==================== -->
+    <div class="main-wrapper">
+      <!-- 顶部面包屑 -->
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span class="muted">dashboard</span>
+          <span class="sep">/</span>
+          <span class="muted">技能专区</span>
+          <span class="sep">/</span>
+          <span class="current">官方技能</span>
+        </div>
+        <div class="topbar-right">
+          <span class="proto-badge">
+            <span class="dot-pulse"></span>
+            运营优化原型 · 已合并分类排序
+          </span>
+          <div class="user-chip">
+            <div class="user-avatar">刘</div>
+            <span>刘佳</span>
+            <span class="role-tag">超级管理员</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 多页签栏 -->
+      <div class="page-tabs-bar">
+        <span class="page-tab">首页</span>
+        <span class="page-tab">技能专区 Tutorials ×</span>
+        <span class="page-tab active">● 官方技能 ×</span>
+      </div>
+
+      <!-- 主工作区 -->
+      <main class="workspace">
+        <!-- 规则提示栏 -->
+        <div class="notice-banner">
+          <div class="notice-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#1677ff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <span><strong>官方技能规则：</strong>保存草稿不影响线上版本；发布时将覆盖线上版本；正式下架永久关闭认证。支持左右拖拽调整分类顺序、上下拖拽调整技能展示顺序。</span>
+          </div>
+          <button type="button" class="btn btn-soft-primary" style="height:26px;padding:0 10px;" onclick="resetAllDemoData()">重置演示数据</button>
+        </div>
+
+        <!-- 筛选条件区 -->
+        <section class="card filter-card">
+          <div class="filter-grid">
+            <div class="filter-field">
+              <label>技能ID</label>
+              <input id="filter-id" type="text" class="input-ctrl" placeholder="完整技能ID" oninput="renderAll()" />
+            </div>
+            <div class="filter-field">
+              <label>关键词</label>
+              <input id="filter-keyword" type="text" class="input-ctrl" placeholder="多语言名称/共创" oninput="renderAll()" />
+            </div>
+            <div class="filter-field">
+              <label>状态</label>
+              <select id="filter-status" class="input-ctrl" onchange="renderAll()">
+                <option value="all">全部状态</option>
+                <option value="published">已发布</option>
+                <option value="hidden">已隐藏</option>
+                <option value="offline">已下架</option>
+                <option value="draft">草稿</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label>发布时间</label>
+              <input id="filter-date" type="date" class="input-ctrl" onchange="renderAll()" />
+            </div>
+            <div class="filter-actions">
+              <button type="button" class="btn btn-primary" onclick="renderAll(); showToast('已按条件筛选技能列表')">查询</button>
+              <button type="button" class="btn btn-default" onclick="resetFilters()">重置</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 合并后的技能分类横向拖拽栏 -->
+        <section class="card category-section">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-title">技能分类筛选与排序</span>
+              <span class="hint-pill">按住分类块左右拖拽可调整顺序（“全部”固定首位）</span>
+            </div>
+            <div class="section-actions">
+              <button type="button" class="btn btn-soft-primary" onclick="openCategoryFormModal()">
+                <span>+ 新增分类</span>
+              </button>
+              <button type="button" class="btn btn-default" onclick="openCategoryManageModal()">
+                <span>管理分类</span>
+              </button>
+              <button type="button" class="btn btn-primary" onclick="openSkillModal()">
+                <span>+ 新增官方技能</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 横向分类块容器 -->
+          <div id="category-tabs-bar" class="category-tabs-bar"></div>
+        </section>
+
+        <!-- 官方技能列表 & Tutorials 排序工作区 -->
+        <section class="card table-card">
+          <!-- 工具栏 -->
+          <div class="toolbar">
+            <div class="bulk-group">
+              <span>已选 <strong id="selected-count" style="color:#1677ff;">0</strong> 项：</span>
+              <button type="button" id="btn-bulk-hide" class="btn-bulk" disabled onclick="handleBulkAction('hide')">批量隐藏</button>
+              <button type="button" id="btn-bulk-offline" class="btn-bulk" disabled onclick="handleBulkAction('offline')">批量下架</button>
+              <button type="button" id="btn-bulk-delete" class="btn-bulk danger" disabled onclick="handleBulkAction('delete')">批量删除</button>
+              <button type="button" id="btn-bulk-clear" class="btn-bulk" disabled onclick="clearSelection()">取消选择</button>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="color:#9ca3af;font-size:12px;">支持拖拽行或点击 ▲▼ 微调展示顺序</span>
+              <div class="view-switcher">
+                <button type="button" id="view-btn-table" class="view-tab-btn active" onclick="setViewMode('table')">完整列表视图</button>
+                <button type="button" id="view-btn-sort" class="view-tab-btn" onclick="setViewMode('sort')">卡片排序视图 (图4样式)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视图 A：完整表格视图 -->
+          <div id="table-view-container" class="table-responsive">
+            <table class="skills-table">
+              <thead>
+                <tr>
+                  <th style="width:40px;"><input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this.checked)" /></th>
+                  <th style="width:105px;">展示排序</th>
+                  <th>技能名称 / ID</th>
+                  <th>所属分类</th>
+                  <th>难度星级</th>
+                  <th>认证主体</th>
+                  <th>技能视频封面</th>
+                  <th>状态</th>
+                  <th>最近修改</th>
+                  <th style="text-align:right;padding-right:18px;">操作（精简5项）</th>
+                </tr>
+              </thead>
+              <tbody id="skills-table-body"></tbody>
+            </table>
+          </div>
+
+          <!-- 视图 B：Tutorials 样式卡片排序视图 -->
+          <div id="sort-view-container" class="sort-cards-wrapper hidden">
+            <div class="sort-cards-header">
+              <div>
+                <div style="font-weight:700;color:#1e293b;font-size:13px;">
+                  当前排序分类：<span id="sort-view-cat-badge" style="color:#1677ff;">全部</span>
+                </div>
+                <div style="font-size:11px;color:#64748b;margin-top:2px;">支持按住卡片上下拖拽或点击右侧上下箭头调整展示顺序</div>
+              </div>
+              <span id="sort-view-count" class="hint-pill">0 个技能</span>
+            </div>
+            <div id="skills-sort-cards" class="sort-cards-list"></div>
+          </div>
+
+          <!-- 空态提示 -->
+          <div id="empty-state" class="empty-box hidden">
+            <div style="font-size:14px;font-weight:600;color:#4b5563;margin-bottom:4px;">当前筛选条件下暂无官方技能</div>
+            <div style="font-size:12px;">您可以切换顶部分类标签，或点击右上角“+ 新增官方技能”</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 1：新增 / 编辑技能分类多语言弹窗 (严格复刻图六) ==================== -->
+  <div id="category-form-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="cat-form-modal-title" class="modal-title">新增技能分类</h3>
+        <button type="button" class="modal-close" onclick="closeCategoryFormModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 1. 配置语言行 -->
+        <div class="lang-config-row">
+          <span class="lang-config-label">配置语言</span>
+
+          <label class="lang-checkbox-label locked">
+            <input type="checkbox" checked disabled />
+            <span>English(英语)</span>
+            <span class="required-tag">必选</span>
+          </label>
+
+          <label class="lang-checkbox-label">
+            <input type="checkbox" id="lang-chk-fr" onchange="toggleCategoryFormLang('fr', this.checked)" />
+            <span>Français(法语)</span>
+          </label>
+
+          <label class="lang-checkbox-label">
+            <input type="checkbox" id="lang-chk-es" onchange="toggleCategoryFormLang('es', this.checked)" />
+            <span>Espanol(西班牙语)</span>
+          </label>
+
+          <label class="lang-checkbox-label">
+            <input type="checkbox" id="lang-chk-ja" onchange="toggleCategoryFormLang('ja', this.checked)" />
+            <span>日本語(日语)</span>
+          </label>
+        </div>
+
+        <!-- 2. 多语言页签栏 -->
+        <div id="cat-form-lang-tabs" class="lang-tabs-bar"></div>
+
+        <!-- 3. 双栏表单区：左侧封面上传 + 右侧名称/副标题/说明 -->
+        <div class="cat-form-grid">
+          <!-- 左侧：封面 -->
+          <div class="form-row">
+            <label class="form-label"><span class="star">*</span>封面</label>
+            <div class="cover-upload-wrapper">
+              <input type="file" id="cat-cover-file-input" accept="image/png,image/jpeg" class="hidden" onchange="handleCategoryCoverUpload(event)" />
+              <div class="cover-dropzone" onclick="document.getElementById('cat-cover-file-input').click()">
+                <div id="cat-cover-placeholder" class="cover-placeholder">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="#9ca3af" style="margin:0 auto 6px;display:block;">
+                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                  </svg>
+                  <div style="font-weight:600;color:#374151;">上传图片</div>
+                  <div style="font-size:11px;color:#9ca3af;margin-top:3px;">PNG / JPG, 最大10MB</div>
+                </div>
+                <div id="cat-cover-preview" class="cover-preview-box hidden">
+                  <img id="cat-cover-img" src="" alt="封面预览" />
+                  <div class="cover-overlay-actions">
+                    <span class="btn btn-default" style="height:26px;padding:0 8px;font-size:11px;">更换图片</span>
+                    <button type="button" class="btn" style="height:26px;padding:0 8px;font-size:11px;background:#dc2626;color:#fff;" onclick="clearCategoryCover(event)">清除</button>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:6px;text-align:right;">
+                <button type="button" style="font-size:11px;color:#1677ff;" onclick="useSampleCategoryCover()">使用示例封面图</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧：名称 / 副标题 / 说明 -->
+          <div>
+            <div class="form-row">
+              <label class="form-label"><span class="star">*</span>名称</label>
+              <div class="counted-field">
+                <input type="text" id="cat-field-name" class="counted-input" maxlength="120" placeholder="请输入当前语言分类名称" oninput="updateCategoryField('name', this.value)" />
+                <span id="cat-count-name" class="char-counter-inline">0 / 120</span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label class="form-label">副标题</label>
+              <div class="counted-field">
+                <input type="text" id="cat-field-subtitle" class="counted-input" maxlength="200" placeholder="请输入当前语言分类副标题" oninput="updateCategoryField('subtitle', this.value)" />
+                <span id="cat-count-subtitle" class="char-counter-inline">0 / 200</span>
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-bottom:0;">
+              <label class="form-label">说明</label>
+              <div class="counted-field">
+                <textarea id="cat-field-desc" class="counted-textarea" maxlength="5000" placeholder="请输入当前语言分类说明" oninput="updateCategoryField('desc', this.value)"></textarea>
+                <span id="cat-count-desc" class="char-counter-bottom">0 / 5000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 基础设置区块 -->
+        <div class="basic-settings-card">
+          <div class="basic-settings-title">基础设置</div>
+          <div class="form-row" style="align-items:center;margin-bottom:0;">
+            <label class="form-label" style="padding-top:0;"><span class="star">*</span>排序</label>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div class="stepper">
+                <button type="button" class="stepper-btn" onclick="stepCategorySort(-1)">−</button>
+                <input type="number" id="cat-field-sort" class="stepper-input" value="0" min="0" />
+                <button type="button" class="stepper-btn" onclick="stepCategorySort(1)">+</button>
+              </div>
+              <span style="font-size:11px;color:#9ca3af;">数值越小越靠前（0 为紧随“全部”之后的首位，新增默认末尾）</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" onclick="closeCategoryFormModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="saveCategoryFormModal()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：技能分类列表管理弹窗 ==================== -->
+  <div id="category-manage-modal" class="modal-backdrop hidden">
+    <div class="modal-box md">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">技能分类管理（已合并至官方技能）</h3>
+          <div style="font-size:11px;color:#6b7280;margin-top:2px;">支持拖拽行或点击 ▲▼ 调整顺序，点击编辑可维护多语言封面与文案</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn btn-primary" style="height:28px;padding:0 10px;" onclick="openCategoryFormModal()">+ 新增分类</button>
+          <button type="button" class="modal-close" onclick="closeCategoryManageModal()">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="category-manage-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：视频详情查看弹窗 ==================== -->
+  <div id="detail-modal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 class="modal-title">官方技能 · 视频详情</h3>
+        <button type="button" class="modal-close" onclick="closeDetailModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 4：新增 / 编辑官方技能右侧抽屉 (严格复刻图七) ==================== -->
+  <div id="skill-drawer" class="drawer-backdrop hidden">
+    <div class="drawer-panel">
+      <!-- 抽屉顶部标题栏 -->
+      <div class="drawer-header">
+        <h3 id="skill-drawer-title" class="drawer-title">新增官方技能</h3>
+        <button type="button" class="modal-close" onclick="closeSkillModal()">&times;</button>
+      </div>
+
+      <!-- 抽屉可滚动主体 -->
+      <div class="drawer-body">
+        <input type="hidden" id="edit-skill-id" />
+
+        <!-- 顶部灰底信息提示条 -->
+        <div class="drawer-info-banner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="#64748b" style="flex-shrink:0;">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+          </svg>
+          <span>保存草稿不会影响线上版本；只有版本全语言均通过且包含名称、封面、说明、教学视频后才能发布或更新。</span>
+        </div>
+
+        <!-- 一、基础信息 -->
+        <div class="drawer-section">
+          <div class="drawer-section-head">
+            <div class="drawer-section-title">基础信息</div>
+            <div class="drawer-section-sub">分类、认证主体与排序在所有语言间共用。</div>
+          </div>
+
+          <div class="basic-2x2-grid">
+            <div class="vertical-field">
+              <label class="vertical-label"><span class="star">*</span>技能分类</label>
+              <select id="edit-skill-category" class="input-ctrl"></select>
+            </div>
+
+            <div class="vertical-field">
+              <label class="vertical-label"><span class="star">*</span>认证主体</label>
+              <select id="edit-skill-creator" class="input-ctrl">
+                <option value="">请选择或输入认证主体名称</option>
+                <option value="TekXYZ">TekXYZ（官方认证主体）</option>
+                <option value="TekXYZ · Lynn">TekXYZ · Lynn（联合共创）</option>
+                <option value="TekXYZ Pro Lab">TekXYZ Pro Lab</option>
+              </select>
+            </div>
+
+            <div class="vertical-field">
+              <label class="vertical-label"><span class="star">*</span>难度</label>
+              <select id="edit-skill-stars" class="input-ctrl">
+                <option value="1">1 星</option>
+                <option value="1.5">1.5 星</option>
+                <option value="2">2 星</option>
+                <option value="2.5">2.5 星</option>
+                <option value="3">3 星</option>
+                <option value="3.5">3.5 星</option>
+                <option value="4">4 星</option>
+                <option value="4.5">4.5 星</option>
+                <option value="5">5 星</option>
+              </select>
+            </div>
+
+            <div class="vertical-field">
+              <label class="vertical-label"><span class="star">*</span>排序</label>
+              <div class="full-stepper">
+                <button type="button" class="full-stepper-btn" onclick="stepSkillSort(-1)">−</button>
+                <input type="number" id="edit-skill-sort" class="full-stepper-input" value="0" min="0" />
+                <button type="button" class="full-stepper-btn" onclick="stepSkillSort(1)">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 二、多语言内容 -->
+        <div class="drawer-section">
+          <div class="drawer-section-head">
+            <div class="drawer-section-title">多语言内容</div>
+            <div class="drawer-section-sub">每种语言分别配置技能名称、封面、说明与教学视频。</div>
+          </div>
+
+          <!-- 配置语言多选条 -->
+          <div class="skill-lang-box">
+            <span class="lang-config-label">配置语言</span>
+
+            <label class="lang-checkbox-label locked">
+              <input type="checkbox" checked disabled />
+              <span>English(英语)</span>
+              <span class="required-tag">必选</span>
+            </label>
+
+            <label class="lang-checkbox-label">
+              <input type="checkbox" id="skill-lang-chk-fr" onchange="toggleSkillFormLang('fr', this.checked)" />
+              <span>Français(法语)</span>
+            </label>
+
+            <label class="lang-checkbox-label">
+              <input type="checkbox" id="skill-lang-chk-es" onchange="toggleSkillFormLang('es', this.checked)" />
+              <span>Espanol(西班牙语)</span>
+            </label>
+
+            <label class="lang-checkbox-label">
+              <input type="checkbox" id="skill-lang-chk-ja" onchange="toggleSkillFormLang('ja', this.checked)" />
+              <span>日本語(日语)</span>
+            </label>
+          </div>
+
+          <!-- 多语言切换 Tab -->
+          <div id="skill-form-lang-tabs" class="lang-tabs-bar" style="margin-bottom:4px;"></div>
+
+          <!-- 当前语言：上方双栏（左侧封面 + 右侧名称/说明/技能来源说明） -->
+          <div class="skill-i18n-grid">
+            <!-- 左侧：封面 -->
+            <div class="vertical-field">
+              <label class="vertical-label"><span class="star">*</span>封面</label>
+              <input type="file" id="skill-cover-file-input" accept="image/png,image/jpeg" class="hidden" onchange="handleSkillCoverUpload(event)" />
+              <div class="skill-cover-dropzone" onclick="document.getElementById('skill-cover-file-input').click()">
+                <div id="skill-cover-placeholder" class="cover-placeholder">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#9ca3af" style="margin:0 auto 6px;display:block;">
+                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                  </svg>
+                  <div style="font-weight:600;color:#374151;">上传封面</div>
+                  <div style="font-size:11px;color:#9ca3af;margin-top:3px;">PNG / JPG，最大 10MB</div>
+                </div>
+                <div id="skill-cover-preview" class="cover-preview-box hidden">
+                  <img id="skill-cover-img" src="" alt="技能封面预览" />
+                  <div class="cover-overlay-actions">
+                    <span class="btn btn-default" style="height:26px;padding:0 8px;font-size:11px;">更换封面</span>
+                    <button type="button" class="btn" style="height:26px;padding:0 8px;font-size:11px;background:#dc2626;color:#fff;" onclick="clearSkillCover(event)">清除</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
+                <div class="helper-note" style="margin-top:0;">注：建议尺寸 竖屏 9:16（720×1280px），横屏 16:9（1280×720px）。</div>
+                <button type="button" style="font-size:11px;color:#1677ff;white-space:nowrap;" onclick="useSampleSkillCover()">填充示例</button>
+              </div>
+            </div>
+
+            <!-- 右侧：技能名称 / 技能说明 / 技能来源说明 -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="vertical-field">
+                <label class="vertical-label"><span class="star">*</span>技能名称</label>
+                <div class="counted-field">
+                  <input type="text" id="skill-field-name" class="counted-input" maxlength="120" placeholder="" oninput="updateSkillI18nField('name', this.value)" />
+                  <span id="skill-count-name" class="char-counter-inline">0 / 120</span>
+                </div>
+              </div>
+
+              <div class="vertical-field">
+                <label class="vertical-label"><span class="star">*</span>技能说明</label>
+                <div class="counted-field">
+                  <textarea id="skill-field-desc" class="counted-textarea" style="min-height:96px;" maxlength="2000" placeholder="" oninput="updateSkillI18nField('desc', this.value)"></textarea>
+                  <span id="skill-count-desc" class="char-counter-bottom">0 / 2000</span>
+                </div>
+              </div>
+
+              <div class="vertical-field" style="position:relative;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <label class="vertical-label">技能来源说明</label>
+                  <button type="button" style="font-size:11px;color:#1677ff;" onclick="insertAtMention()">+ @ 系统用户</button>
+                </div>
+                <div class="counted-field">
+                  <textarea id="skill-field-intro" class="counted-textarea" style="min-height:66px;" maxlength="500" placeholder="可选：填写技能来源说明，支持 @ 系统用户" oninput="handleSkillIntroInput(this.value)"></textarea>
+                  <span id="skill-count-intro" class="char-counter-bottom">0 / 500</span>
+                </div>
+                <!-- @ 提及系统用户下拉 -->
+                <div id="skill-mention-dropdown" class="mention-dropdown hidden">
+                  <div style="padding:4px 8px;font-size:11px;color:#9ca3af;border-bottom:1px solid #f1f5f9;">选择系统用户（未选择的 @ 文本不会跳转）</div>
+                  <button type="button" class="mention-option" onclick="selectMentionUser('Lynn')"><span>@Lynn</span><span style="font-size:11px;color:#1677ff;">官方认证教练</span></button>
+                  <button type="button" class="mention-option" onclick="selectMentionUser('TekXYZ_Coach')"><span>@TekXYZ_Coach</span><span style="font-size:11px;color:#1677ff;">官方导师</span></button>
+                  <button type="button" class="mention-option" onclick="selectMentionUser('Alex_Boxer')"><span>@Alex_Boxer</span><span style="font-size:11px;color:#1677ff;">认证运动员</span></button>
+                </div>
+                <div class="helper-note" style="margin-top:0;">可输入 @ 搜索并选择系统用户；未选择的 @ 文本不会跳转。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 当前语言：底部通栏 教学视频 -->
+          <div class="vertical-field" style="margin-top:4px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                <label class="vertical-label"><span class="star">*</span>教学视频</label>
+                <span style="font-size:11px;color:#9ca3af;">注：建议尺寸 竖屏 9:16（720×1280px），横屏 16:9（1280×720px）。</span>
+              </div>
+              <button type="button" style="font-size:11px;color:#1677ff;" onclick="useSampleSkillVideo()">使用示例教学视频</button>
+            </div>
+
+            <input type="file" id="skill-video-file-input" accept="video/mp4,video/quicktime" class="hidden" onchange="handleSkillVideoUpload(event)" />
+            <div class="skill-video-dropzone" onclick="document.getElementById('skill-video-file-input').click()">
+              <div id="skill-video-placeholder" class="cover-placeholder">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="#9ca3af" style="margin:0 auto 6px;display:block;">
+                  <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                </svg>
+                <div style="font-weight:600;color:#374151;">上传教学视频</div>
+                <div style="font-size:11px;color:#9ca3af;margin-top:3px;">MP4 / MOV</div>
+              </div>
+              <div id="skill-video-preview" class="video-selected-card hidden">
+                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                  <div style="width:42px;height:42px;border-radius:8px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">▶</div>
+                  <div style="min-width:0;">
+                    <div id="skill-video-filename" style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tutorial_Demo.mp4</div>
+                    <div id="skill-video-meta" style="font-size:11px;color:#cbd5e1;margin-top:2px;">1080×1920 (9:16) · 00:42 · 已就绪</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <span class="btn btn-default" style="height:28px;padding:0 10px;font-size:11px;">重新上传</span>
+                  <button type="button" class="btn" style="height:28px;padding:0 10px;font-size:11px;background:#dc2626;color:#fff;" onclick="clearSkillVideo(event)">移除</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 抽屉底部粘性操作栏 (复刻图七：取消 / 预览效果 / 保存草稿 / 保存并发布) -->
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-default" onclick="closeSkillModal()">取消</button>
+        <button type="button" class="btn btn-default" onclick="previewSkillDrawerEffect()">预览效果</button>
+        <button type="button" class="btn btn-primary" onclick="submitSkillDrawer('draft')">保存草稿</button>
+        <button type="button" class="btn btn-publish-green" onclick="submitSkillDrawer('published')">保存并发布</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 5：操作确认弹窗 ==================== -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 id="confirm-title" class="modal-title">确认操作</h3>
+        <button type="button" class="modal-close" onclick="closeConfirmModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-desc" style="color:#4b5563;font-size:13px;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" onclick="closeConfirmModal()">取消</button>
+        <button type="button" id="confirm-ok-btn" class="btn" style="background:#dc2626;color:#fff;">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. 安全转义与基础工具函数 ====================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type) {
+      var container = document.getElementById('toast-container');
+      var el = document.createElement('div');
+      el.className = 'toast-item ' + (type || '');
+      el.innerHTML = '<span>●</span><span>' + escapeHtml(message) + '</span>';
+      container.appendChild(el);
+      setTimeout(function () {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 250);
+      }, 2400);
+    }
+
+    // 内联运动员动作矢量图（无外部链接）
+    function getAthleteSvg(pose) {
+      var map = {
+        punch: '<svg viewBox="0 0 80 100" width="34" height="36"><line x1="16" y1="34" x2="46" y2="26" stroke="#a3e635" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="15" cy="35" r="4" fill="#a3e635"/><circle cx="48" cy="24" r="6.5" fill="#f8fafc"/><path d="M41 33 L54 33 L56 56 L42 56 Z" fill="#60a5fa"/><path d="M43 36 L25 36 L26 42 L43 42 Z" fill="#f8fafc"/><path d="M43 56 L36 86 L42 87 L48 62 L54 87 L60 86 L54 56 Z" fill="#e2e8f0"/></svg>',
+        knee: '<svg viewBox="0 0 80 100" width="34" height="36"><circle cx="44" cy="20" r="6.5" fill="#f8fafc"/><path d="M38 29 L50 29 L52 52 L39 52 Z" fill="#60a5fa"/><path d="M40 52 L28 44 L33 64 L39 62 Z" fill="#f8fafc"/><path d="M46 52 L48 86 L54 86 L51 52 Z" fill="#e2e8f0"/></svg>',
+        kick: '<svg viewBox="0 0 80 100" width="34" height="36"><circle cx="50" cy="24" r="6.5" fill="#f8fafc"/><path d="M44 33 L54 35 L50 56 L40 54 Z" fill="#60a5fa"/><path d="M41 52 L16 42 L18 48 L41 58 Z" fill="#f8fafc"/><path d="M45 55 L46 86 L52 86 L50 55 Z" fill="#e2e8f0"/></svg>',
+        head: '<svg viewBox="0 0 80 100" width="34" height="36"><line x1="20" y1="24" x2="44" y2="24" stroke="#a3e635" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="18" cy="24" r="4" fill="#a3e635"/><circle cx="46" cy="24" r="6.5" fill="#f8fafc"/><path d="M40 34 L53 34 L54 58 L40 58 Z" fill="#60a5fa"/><path d="M41 58 L38 87 L44 87 L47 64 L51 87 L57 87 L53 58 Z" fill="#e2e8f0"/></svg>',
+        elbow: '<svg viewBox="0 0 80 100" width="34" height="36"><circle cx="45" cy="23" r="6.5" fill="#f8fafc"/><path d="M39 32 L52 32 L53 56 L40 56 Z" fill="#60a5fa"/><path d="M40 34 L26 28 L35 42 Z" fill="#f8fafc"/><path d="M41 56 L38 86 L44 86 L47 63 L51 86 L57 86 L52 56 Z" fill="#e2e8f0"/></svg>'
+      };
+      return map[pose] || map.punch;
+    }
+
+    // ==================== 2. 初始业务数据 ====================
+    var INITIAL_CATEGORIES = [
+      {
+        id: 'cat-headwork',
+        name: 'Headwork Training',
+        subtitle: 'Neck mobility & reflex rhythm',
+        desc: 'Headwork can improve neck mobility and coordination.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Headwork Training', subtitle: 'Neck mobility & reflex rhythm', desc: 'Headwork can improve neck mobility and coordination.', cover: '' }
+        }
+      },
+      {
+        id: 'cat-punches',
+        name: 'Punches',
+        subtitle: 'Punching Skills',
+        desc: 'Master explosive straight punches, hooks, and uppercuts.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Punches', subtitle: 'Punching Skills', desc: 'Master explosive straight punches, hooks, and uppercuts.', cover: '' }
+        }
+      },
+      {
+        id: 'cat-kicks',
+        name: 'Kicks',
+        subtitle: 'Dynamic Kicking Mechanics',
+        desc: 'Dynamic kicking mechanics for speed and balance.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Kicks', subtitle: 'Dynamic Kicking Mechanics', desc: 'Dynamic kicking mechanics for speed and balance.', cover: '' }
+        }
+      },
+      {
+        id: 'cat-elbows',
+        name: 'Elbows',
+        subtitle: 'Elbow Strikes',
+        desc: 'Close-range elbow strikes and defensive guard transitions.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Elbows', subtitle: 'Elbow Strikes', desc: 'Close-range elbow strikes and defensive guard transitions.', cover: '' }
+        }
+      },
+      {
+        id: 'cat-footwork',
+        name: 'Footwork',
+        subtitle: 'Stance & Agility Drills',
+        desc: 'Boxing stance, lateral stepping, and pivot coordination.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Footwork', subtitle: 'Stance & Agility Drills', desc: 'Boxing stance, lateral stepping, and pivot coordination.', cover: '' }
+        }
+      },
+      {
+        id: 'cat-other',
+        name: 'Other Tricks',
+        subtitle: 'Freestyle Reflex Combos',
+        desc: 'Freestyle reflex ball combos and coordination challenges.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Other Tricks', subtitle: 'Freestyle Reflex Combos', desc: 'Freestyle reflex ball combos and coordination challenges.', cover: '' }
+        }
+      },
+      {
+        id: 'cat-recovery',
+        name: 'Recovery & Breathing',
+        subtitle: 'Post-Training Mobility',
+        desc: 'Active recovery flows and breathing control routines.',
+        cover: '',
+        langs: ['en'],
+        i18n: {
+          en: { name: 'Recovery & Breathing', subtitle: 'Post-Training Mobility', desc: 'Active recovery flows and breathing control routines.', cover: '' }
+        }
+      }
+    ];
+
+    var INITIAL_SKILLS = [
+      { id: 101, name: 'Straight Punch', categoryId: 'cat-headwork', stars: 3.5, creator: 'TekXYZ', coCreator: '', learners: 12, status: 'published', hidden: false, pose: 'punch', updatedAt: '2026-12-08 09:41:00' },
+      { id: 102, name: 'Straight Punch (Co-op)', categoryId: 'cat-headwork', stars: 3.5, creator: 'TekXYZ', coCreator: 'Lynn', learners: 12, status: 'published', hidden: false, pose: 'punch', updatedAt: '2026-12-08 09:35:12' },
+      { id: 31, name: 'Header', categoryId: 'cat-headwork', stars: 2.0, creator: 'TekXYZ', coCreator: '', learners: 8, status: 'published', hidden: false, pose: 'head', updatedAt: '2026-12-04 07:51:04' },
+      { id: 103, name: 'Slip & Counter Flow', categoryId: 'cat-headwork', stars: 4.0, creator: 'TekXYZ', coCreator: 'Lynn', learners: 19, status: 'published', hidden: false, pose: 'head', updatedAt: '2026-12-05 14:20:00' },
+      { id: 30, name: 'Flying Knee', categoryId: 'cat-kicks', stars: 4.5, creator: 'TekXYZ', coCreator: '', learners: 24, status: 'published', hidden: false, pose: 'knee', updatedAt: '2026-12-04 07:46:42' },
+      { id: 32, name: 'Side Kick', categoryId: 'cat-kicks', stars: 3.5, creator: 'TekXYZ', coCreator: '', learners: 15, status: 'published', hidden: false, pose: 'kick', updatedAt: '2026-12-04 08:33:16' },
+      { id: 34, name: 'Fist Strike', categoryId: 'cat-punches', stars: 1.0, creator: 'TekXYZ', coCreator: '', learners: 31, status: 'published', hidden: false, pose: 'punch', updatedAt: '2026-12-04 08:51:50' },
+      { id: 36, name: 'Superman Punch', categoryId: 'cat-punches', stars: 4.5, creator: 'TekXYZ', coCreator: 'Lynn', learners: 18, status: 'published', hidden: false, pose: 'punch', updatedAt: '2026-12-04 09:02:41' },
+      { id: 37, name: 'Jab-Cross-Uppercut', categoryId: 'cat-punches', stars: 4.5, creator: 'TekXYZ', coCreator: '', learners: 27, status: 'published', hidden: false, pose: 'punch', updatedAt: '2026-12-04 09:05:05' },
+      { id: 43, name: 'Backwards Elbow', categoryId: 'cat-elbows', stars: 4.0, creator: 'TekXYZ', coCreator: '', learners: 14, status: 'published', hidden: false, pose: 'elbow', updatedAt: '2026-12-08 08:02:39' },
+      { id: 5, name: 'Boxing Stance and Footwork', categoryId: 'cat-footwork', stars: 1.0, creator: 'TekXYZ', coCreator: '', learners: 20, status: 'published', hidden: false, pose: 'kick', updatedAt: '2026-11-17 06:53:44' },
+      { id: 38, name: 'Shoulder Strike', categoryId: 'cat-other', stars: 4.0, creator: 'TekXYZ', coCreator: '', learners: 9, status: 'published', hidden: false, pose: 'elbow', updatedAt: '2026-12-04 09:07:58' },
+      { id: 17, name: 'Post-Training Recovery Flow', categoryId: 'cat-recovery', stars: 1.0, creator: 'TekXYZ', coCreator: '', learners: 16, status: 'published', hidden: false, pose: 'head', updatedAt: '2026-11-17 06:54:31' }
+    ];
+
+    var categories = JSON.parse(JSON.stringify(INITIAL_CATEGORIES));
+    var skills = JSON.parse(JSON.stringify(INITIAL_SKILLS));
+    var activeCategory = 'all';
+    var selectedSkillIds = {};
+    var viewMode = 'table';
+
+    var draggedCategoryId = null;
+    var catDropPosition = 'left';
+    var draggedModalCategoryId = null;
+    var draggedSkillId = null;
+
+    // ==================== 3. 渲染顶部可左右拖拽分类标签栏 ====================
+    function renderCategoryTabs() {
+      var bar = document.getElementById('category-tabs-bar');
+      var allActive = activeCategory === 'all';
+      var html = '';
+
+      // 固定在首位的“全部”
+      html += '<div class="cat-pill fixed-all ' + (allActive ? 'active' : '') + '" onclick="selectCategory(\'all\')">' +
+              '<span>全部</span>' +
+              '<span class="count-badge">' + skills.length + '</span>' +
+              '</div>';
+
+      // 可左右拖拽的分类块
+      categories.forEach(function (cat, idx) {
+        var isActive = activeCategory === cat.id;
+        var count = skills.filter(function (s) { return s.categoryId === cat.id; }).length;
+        html += '<div class="cat-pill ' + (isActive ? 'active' : '') + '" ' +
+                'draggable="true" ' +
+                'data-cat-id="' + escapeHtml(cat.id) + '" ' +
+                'ondragstart="handleCatDragStart(event, \'' + escapeHtml(cat.id) + '\')" ' +
+                'ondragenter="handleCatDragOver(event, \'' + escapeHtml(cat.id) + '\')" ' +
+                'ondragover="handleCatDragOver(event, \'' + escapeHtml(cat.id) + '\')" ' +
+                'ondragleave="handleCatDragLeave(event)" ' +
+                'ondrop="handleCatDrop(event, \'' + escapeHtml(cat.id) + '\')" ' +
+                'ondragend="handleCatDragEnd(event)" ' +
+                'onclick="selectCategory(\'' + escapeHtml(cat.id) + '\')" ' +
+                'title="按住左右拖拽可调整分类顺序">' +
+                '<span class="drag-dots" style="pointer-events:none;">⋮⋮</span>' +
+                '<span style="pointer-events:none;opacity:0.7;font-size:11px;">#' + (idx + 1) + '</span>' +
+                '<span style="pointer-events:none;">' + escapeHtml(cat.name) + '</span>' +
+                '<span class="count-badge" style="pointer-events:none;">' + count + '</span>' +
+                '</div>';
+      });
+
+      bar.innerHTML = html;
+    }
+
+    function handleCatDragStart(e, catId) {
+      draggedCategoryId = catId;
+      e.currentTarget.classList.add('dragging-tab');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', catId);
+      }
+    }
+
+    function handleCatDragOver(e, targetCatId) {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      var el = e.currentTarget;
+      el.classList.remove('drag-over-tab-left', 'drag-over-tab-right');
+      if (!draggedCategoryId || draggedCategoryId === targetCatId) return;
+
+      var rect = el.getBoundingClientRect();
+      var isRight = (e.clientX - rect.left) > rect.width / 2;
+      catDropPosition = isRight ? 'right' : 'left';
+      el.classList.add(isRight ? 'drag-over-tab-right' : 'drag-over-tab-left');
+    }
+
+    function handleCatDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-tab-left', 'drag-over-tab-right');
+    }
+
+    function handleCatDrop(e, targetCatId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-tab-left', 'drag-over-tab-right');
+      var sourceId = draggedCategoryId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+      if (!sourceId || sourceId === targetCatId) return;
+
+      var fromIdx = categories.findIndex(function (c) { return c.id === sourceId; });
+      if (fromIdx === -1) return;
+
+      var moved = categories.splice(fromIdx, 1)[0];
+      var toIdx = categories.findIndex(function (c) { return c.id === targetCatId; });
+      if (toIdx === -1) {
+        categories.push(moved);
+      } else {
+        if (catDropPosition === 'right') toIdx += 1;
+        categories.splice(toIdx, 0, moved);
+      }
+
+      var newRank = categories.findIndex(function (c) { return c.id === sourceId; }) + 1;
+      showToast('已调整分类顺序：「' + moved.name + '」移至第 ' + newRank + ' 位', 'success');
+      renderAll();
+    }
+
+    function handleCatDragEnd(e) {
+      e.currentTarget.classList.remove('dragging-tab');
+      var indicators = document.querySelectorAll('.drag-over-tab-left, .drag-over-tab-right');
+      for (var i = 0; i < indicators.length; i++) {
+        indicators[i].classList.remove('drag-over-tab-left', 'drag-over-tab-right');
+      }
+      draggedCategoryId = null;
+    }
+
+    function selectCategory(catId) {
+      activeCategory = catId;
+      selectedSkillIds = {};
+      renderAll();
+    }
+
+    // ==================== 4. 筛选与官方技能列表渲染 ====================
+    function getFilteredSkills() {
+      var idVal = document.getElementById('filter-id').value.trim();
+      var kwVal = document.getElementById('filter-keyword').value.trim().toLowerCase();
+      var statusVal = document.getElementById('filter-status').value;
+      var dateVal = document.getElementById('filter-date').value;
+
+      return skills.filter(function (s) {
+        if (activeCategory !== 'all' && s.categoryId !== activeCategory) return false;
+        if (idVal && String(s.id) !== idVal) return false;
+        if (kwVal) {
+          var matchName = s.name.toLowerCase().indexOf(kwVal) !== -1;
+          var matchCo = (s.coCreator || '').toLowerCase().indexOf(kwVal) !== -1;
+          if (!matchName && !matchCo) return false;
+        }
+        if (statusVal !== 'all') {
+          if (statusVal === 'hidden' && !s.hidden) return false;
+          if (statusVal === 'published' && (s.status !== 'published' || s.hidden)) return false;
+          if (statusVal === 'offline' && s.status !== 'offline') return false;
+          if (statusVal === 'draft' && s.status !== 'draft') return false;
+        }
+        if (dateVal && s.updatedAt.indexOf(dateVal) !== 0) return false;
+        return true;
+      });
+    }
+
+    function renderSkillsWorkspace() {
+      var filtered = getFilteredSkills();
+      var tbody = document.getElementById('skills-table-body');
+      var sortCards = document.getElementById('skills-sort-cards');
+      var emptyState = document.getElementById('empty-state');
+
+      var activeCatObj = categories.find(function (c) { return c.id === activeCategory; });
+      document.getElementById('sort-view-cat-badge').textContent = activeCatObj ? activeCatObj.name : '全部技能总览';
+      document.getElementById('sort-view-count').textContent = filtered.length + ' 个技能';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        sortCards.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        updateBulkToolbar();
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      // 1. 完整表格视图渲染
+      tbody.innerHTML = filtered.map(function (skill, idx) {
+        var cat = categories.find(function (c) { return c.id === skill.categoryId; });
+        var checked = !!selectedSkillIds[skill.id];
+
+        var statusHtml = '';
+        if (skill.status === 'published') {
+          statusHtml = '<span class="badge badge-published">已发布</span>';
+        } else if (skill.status === 'draft') {
+          statusHtml = '<span class="badge badge-draft">草稿</span>';
+        } else {
+          statusHtml = '<span class="badge badge-offline">已下架</span>';
+        }
+        if (skill.hidden) {
+          statusHtml += '<span class="badge badge-hidden">已隐藏</span>';
+        }
+
+        return '<tr class="' + (skill.hidden ? 'is-hidden-row' : '') + '" ' +
+               'draggable="true" ' +
+               'ondragstart="handleSkillDragStart(event, ' + skill.id + ')" ' +
+               'ondragover="handleSkillDragOver(event)" ' +
+               'ondragleave="handleSkillDragLeave(event)" ' +
+               'ondrop="handleSkillDrop(event, ' + skill.id + ')" ' +
+               'ondragend="handleSkillDragEnd(event)">' +
+               '<td><input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleSelectSkill(' + skill.id + ', this.checked)" /></td>' +
+               '<td>' +
+                 '<div class="sort-cell">' +
+                   '<span class="row-drag-handle" title="按住拖拽调整顺序">⋮⋮</span>' +
+                   '<span class="rank-tag">#' + (idx + 1) + '</span>' +
+                   '<div class="arrow-stack">' +
+                     '<button type="button" class="arrow-btn" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveSkillOrder(' + skill.id + ', -1)" title="上移">▲</button>' +
+                     '<button type="button" class="arrow-btn" ' + (idx === filtered.length - 1 ? 'disabled' : '') + ' onclick="moveSkillOrder(' + skill.id + ', 1)" title="下移">▼</button>' +
+                   '</div>' +
+                 '</div>' +
+               '</td>' +
+               '<td>' +
+                 '<div style="font-weight:600;color:#1f2937;">' + escapeHtml(skill.name) + '</div>' +
+                 '<div style="font-size:11px;color:#9ca3af;margin-top:2px;">ID: ' + skill.id +
+                   (skill.coCreator ? ' <span style="background:#eef2ff;color:#4f46e5;padding:1px 5px;border-radius:4px;margin-left:4px;">共创: ' + escapeHtml(skill.coCreator) + '</span>' : '') +
+                 '</div>' +
+               '</td>' +
+               '<td>' + escapeHtml(cat ? cat.name : '-') + '</td>' +
+               '<td style="font-weight:500;">' + skill.stars + ' 星</td>' +
+               '<td>' + escapeHtml(skill.creator) + '</td>' +
+               '<td>' +
+                 '<div class="thumb-box" onclick="openDetailModal(' + skill.id + ')">' +
+                   getAthleteSvg(skill.pose) +
+                   '<span class="thumb-play">▶</span>' +
+                 '</div>' +
+               '</td>' +
+               '<td>' + statusHtml + '</td>' +
+               '<td style="color:#9ca3af;font-size:11px;white-space:nowrap;">' + escapeHtml(skill.updatedAt) + '</td>' +
+               '<td style="text-align:right;padding-right:16px;white-space:nowrap;">' +
+                 '<div class="op-btns">' +
+                   '<button type="button" class="op-btn op-detail" onclick="openDetailModal(' + skill.id + ')">视频详情</button>' +
+                   '<button type="button" class="op-btn op-edit" onclick="openSkillModal(' + skill.id + ')">编辑</button>' +
+                   '<button type="button" class="op-btn op-hide ' + (skill.hidden ? 'active' : '') + '" onclick="toggleSkillHidden(' + skill.id + ')">' + (skill.hidden ? '取消隐藏' : '隐藏') + '</button>' +
+                   '<button type="button" class="op-btn op-offline ' + (skill.status !== 'published' ? 'republish' : '') + '" onclick="toggleSkillPublish(' + skill.id + ')">' + (skill.status === 'published' ? '下架' : '重新发布') + '</button>' +
+                   '<button type="button" class="op-btn op-delete" onclick="confirmDeleteSkill(' + skill.id + ')">删除</button>' +
+                 '</div>' +
+               '</td>' +
+               '</tr>';
+      }).join('');
+
+      // 2. Tutorials 样式卡片排序视图渲染
+      sortCards.innerHTML = filtered.map(function (skill, idx) {
+        var cat = categories.find(function (c) { return c.id === skill.categoryId; });
+        return '<div class="sort-card-item" ' +
+               'draggable="true" ' +
+               'ondragstart="handleSkillDragStart(event, ' + skill.id + ')" ' +
+               'ondragover="handleSkillDragOver(event)" ' +
+               'ondragleave="handleSkillDragLeave(event)" ' +
+               'ondrop="handleSkillDrop(event, ' + skill.id + ')" ' +
+               'ondragend="handleSkillDragEnd(event)">' +
+               '<div class="sort-card-left">' +
+                 '<div style="display:flex;flex-direction:column;align-items:center;width:28px;color:#94a3b8;">' +
+                   '<span style="font-size:11px;letter-spacing:-1px;">⋮⋮</span>' +
+                   '<span style="font-size:12px;font-weight:700;color:#1677ff;margin-top:2px;">#' + (idx + 1) + '</span>' +
+                 '</div>' +
+                 '<div class="thumb-box" style="width:64px;height:44px;" onclick="openDetailModal(' + skill.id + ')">' +
+                   getAthleteSvg(skill.pose) +
+                 '</div>' +
+                 '<div>' +
+                   '<div style="font-weight:700;font-size:13px;color:#1e293b;">' + escapeHtml(skill.name) +
+                     (skill.hidden ? ' <span class="badge badge-hidden">已隐藏</span>' : '') +
+                   '</div>' +
+                   '<div style="font-size:11px;color:#94a3b8;margin-top:3px;">' +
+                     escapeHtml(cat ? cat.name : '') + ' · ' + skill.stars + ' 星 · ' + escapeHtml(skill.creator) +
+                   '</div>' +
+                 '</div>' +
+               '</div>' +
+               '<div class="sort-card-actions">' +
+                 '<button type="button" class="icon-circle-btn" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveSkillOrder(' + skill.id + ', -1)" title="上移一位">▲</button>' +
+                 '<button type="button" class="icon-circle-btn" ' + (idx === filtered.length - 1 ? 'disabled' : '') + ' onclick="moveSkillOrder(' + skill.id + ', 1)" title="下移一位">▼</button>' +
+                 '<button type="button" class="icon-circle-btn" onclick="toggleSkillHidden(' + skill.id + ')" title="隐藏/取消隐藏">✕</button>' +
+               '</div>' +
+               '</div>';
+      }).join('');
+
+      updateBulkToolbar();
+    }
+
+    // ==================== 5. 技能拖拽与上下箭头排序 ====================
+    function handleSkillDragStart(e, skillId) {
+      draggedSkillId = skillId;
+      e.currentTarget.classList.add('dragging-row');
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    }
+    function handleSkillDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over-row');
+    }
+    function handleSkillDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-row');
+    }
+    function handleSkillDrop(e, targetSkillId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-row');
+      if (!draggedSkillId || draggedSkillId === targetSkillId) return;
+
+      var fromIdx = skills.findIndex(function (s) { return s.id === draggedSkillId; });
+      var toIdx = skills.findIndex(function (s) { return s.id === targetSkillId; });
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      var moved = skills.splice(fromIdx, 1)[0];
+      skills.splice(toIdx, 0, moved);
+      showToast('已更新技能「' + moved.name + '」的展示顺序', 'success');
+      renderAll();
+    }
+    function handleSkillDragEnd(e) {
+      e.currentTarget.classList.remove('dragging-row');
+      var rows = document.querySelectorAll('.drag-over-row');
+      for (var i = 0; i < rows.length; i++) {
+        rows[i].classList.remove('drag-over-row');
+      }
+      draggedSkillId = null;
+    }
+
+    function moveSkillOrder(skillId, direction) {
+      var filtered = getFilteredSkills();
+      var visibleIdx = filtered.findIndex(function (s) { return s.id === skillId; });
+      var targetVisibleIdx = visibleIdx + direction;
+      if (targetVisibleIdx < 0 || targetVisibleIdx >= filtered.length) return;
+
+      var targetSkillId = filtered[targetVisibleIdx].id;
+      var realFrom = skills.findIndex(function (s) { return s.id === skillId; });
+      var realTo = skills.findIndex(function (s) { return s.id === targetSkillId; });
+
+      var tmp = skills[realFrom];
+      skills[realFrom] = skills[realTo];
+      skills[realTo] = tmp;
+
+      showToast('已微调「' + tmp.name + '」顺序', 'success');
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      var tableEl = document.getElementById('table-view-container');
+      var sortEl = document.getElementById('sort-view-container');
+      var btnTable = document.getElementById('view-btn-table');
+      var btnSort = document.getElementById('view-btn-sort');
+
+      if (mode === 'table') {
+        tableEl.classList.remove('hidden');
+        sortEl.classList.add('hidden');
+        btnTable.classList.add('active');
+        btnSort.classList.remove('active');
+      } else {
+        tableEl.classList.add('hidden');
+        sortEl.classList.remove('hidden');
+        btnSort.classList.add('active');
+        btnTable.classList.remove('active');
+      }
+    }
+
+    // ==================== 6. 多选与批量操作 ====================
+    function toggleSelectSkill(skillId, checked) {
+      if (checked) {
+        selectedSkillIds[skillId] = true;
+      } else {
+        delete selectedSkillIds[skillId];
+      }
+      updateBulkToolbar();
+    }
+
+    function toggleSelectAll(checked) {
+      var filtered = getFilteredSkills();
+      if (checked) {
+        filtered.forEach(function (s) { selectedSkillIds[s.id] = true; });
+      } else {
+        selectedSkillIds = {};
+      }
+      renderSkillsWorkspace();
+    }
+
+    function clearSelection() {
+      selectedSkillIds = {};
+      renderSkillsWorkspace();
+    }
+
+    function updateBulkToolbar() {
+      var keys = Object.keys(selectedSkillIds);
+      var count = keys.length;
+      document.getElementById('selected-count').textContent = count;
+      var disabled = count === 0;
+      document.getElementById('btn-bulk-hide').disabled = disabled;
+      document.getElementById('btn-bulk-offline').disabled = disabled;
+      document.getElementById('btn-bulk-delete').disabled = disabled;
+      document.getElementById('btn-bulk-clear').disabled = disabled;
+
+      var filtered = getFilteredSkills();
+      var selectAllCb = document.getElementById('select-all-checkbox');
+      if (selectAllCb) {
+        selectAllCb.checked = filtered.length > 0 && filtered.every(function (s) { return !!selectedSkillIds[s.id]; });
+      }
+    }
+
+    function handleBulkAction(type) {
+      var count = Object.keys(selectedSkillIds).length;
+      if (count === 0) return;
+
+      if (type === 'hide') {
+        skills.forEach(function (s) {
+          if (selectedSkillIds[s.id]) s.hidden = true;
+        });
+        selectedSkillIds = {};
+        showToast('已批量隐藏 ' + count + ' 个官方技能', 'warning');
+        renderAll();
+      } else if (type === 'offline') {
+        skills.forEach(function (s) {
+          if (selectedSkillIds[s.id]) s.status = 'offline';
+        });
+        selectedSkillIds = {};
+        showToast('已批量下架 ' + count + ' 个官方技能', 'warning');
+        renderAll();
+      } else if (type === 'delete') {
+        openConfirmModal(
+          '确认批量删除 ' + count + ' 个技能？',
+          '删除后将无法恢复，客户端也将同步移除这些技能。',
+          function () {
+            skills = skills.filter(function (s) { return !selectedSkillIds[s.id]; });
+            selectedSkillIds = {};
+            showToast('已成功删除 ' + count + ' 个技能', 'success');
+            renderAll();
+          }
+        );
+      }
+    }
+
+    // ==================== 7. 行内 5 项精简操作 ====================
+    function toggleSkillHidden(skillId) {
+      var s = skills.find(function (item) { return item.id === skillId; });
+      if (!s) return;
+      s.hidden = !s.hidden;
+      showToast(s.hidden ? '已隐藏「' + s.name + '」' : '已取消隐藏「' + s.name + '」');
+      renderAll();
+    }
+
+    function toggleSkillPublish(skillId) {
+      var s = skills.find(function (item) { return item.id === skillId; });
+      if (!s) return;
+      s.status = s.status === 'published' ? 'offline' : 'published';
+      showToast(s.status === 'published' ? '已重新发布「' + s.name + '」' : '已正式下架「' + s.name + '」');
+      renderAll();
+    }
+
+    function confirmDeleteSkill(skillId) {
+      var s = skills.find(function (item) { return item.id === skillId; });
+      if (!s) return;
+      openConfirmModal(
+        '确认删除「' + s.name + '」？',
+        '技能 ID: ' + s.id + '，确认删除后将从列表永久移除。',
+        function () {
+          skills = skills.filter(function (item) { return item.id !== skillId; });
+          delete selectedSkillIds[skillId];
+          showToast('已删除技能「' + s.name + '」', 'success');
+          renderAll();
+        }
+      );
+    }
+
+    function openDetailModal(skillId) {
+      var s = skills.find(function (item) { return item.id === skillId; });
+      if (!s) return;
+      var cat = categories.find(function (c) { return c.id === s.categoryId; });
+      document.getElementById('detail-modal-body').innerHTML =
+        '<div class="thumb-box" style="width:100%;height:160px;border-radius:10px;margin-bottom:14px;">' +
+          getAthleteSvg(s.pose) +
+          '<span class="thumb-play" style="width:36px;height:36px;font-size:13px;">▶</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fafc;padding:12px;border-radius:8px;font-size:12px;">' +
+          '<div><span style="color:#9ca3af;">技能名称：</span><strong>' + escapeHtml(s.name) + '</strong></div>' +
+          '<div><span style="color:#9ca3af;">所属分类：</span><strong>' + escapeHtml(cat ? cat.name : '-') + '</strong></div>' +
+          '<div><span style="color:#9ca3af;">难度星级：</span><strong>' + s.stars + ' 星</strong></div>' +
+          '<div><span style="color:#9ca3af;">认证主体：</span><strong>' + escapeHtml(s.creator) + '</strong></div>' +
+          '<div><span style="color:#9ca3af;">通过人数：</span><strong style="color:#1677ff;">' + s.learners + ' 人</strong></div>' +
+          '<div><span style="color:#9ca3af;">最近修改：</span><span>' + escapeHtml(s.updatedAt) + '</span></div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">' +
+          '<button type="button" class="btn btn-primary" onclick="closeDetailModal(); openSkillModal(' + s.id + ')">编辑此技能</button>' +
+          '<button type="button" class="btn btn-default" onclick="closeDetailModal()">关闭</button>' +
+        '</div>';
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    // ==================== 7.5 新增 / 编辑官方技能右侧抽屉交互 (复刻图七) ====================
+    var skillDrawerState = {
+      editingId: null,
+      enabledLangs: ['en'],
+      activeLang: 'en',
+      i18n: {
+        en: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' },
+        fr: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' },
+        es: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' },
+        ja: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' }
+      }
+    };
+
+    function openSkillModal(skillId) {
+      var catSelect = document.getElementById('edit-skill-category');
+      catSelect.innerHTML = '<option value="">请选择分类</option>' + categories.map(function (c) {
+        return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+      }).join('');
+
+      if (skillId) {
+        var s = skills.find(function (item) { return item.id === skillId; });
+        var idx = skills.findIndex(function (item) { return item.id === skillId; });
+        var srcI18n = s.i18n || {};
+        document.getElementById('skill-drawer-title').textContent = '编辑官方技能 (ID: ' + s.id + ')';
+        document.getElementById('edit-skill-id').value = s.id;
+        catSelect.value = s.categoryId;
+        document.getElementById('edit-skill-creator').value = s.coCreator ? (s.creator + ' · ' + s.coCreator) : (s.creator || 'TekXYZ');
+        document.getElementById('edit-skill-stars').value = String(s.stars || 1);
+        document.getElementById('edit-skill-sort').value = idx >= 0 ? idx : skills.length;
+
+        skillDrawerState = {
+          editingId: s.id,
+          enabledLangs: s.langs && s.langs.length ? s.langs.slice() : ['en'],
+          activeLang: 'en',
+          i18n: {
+            en: Object.assign({
+              name: s.name || '',
+              desc: s.desc || 'Master the rhythm, footwork, and striking precision step by step.',
+              intro: s.intro || (s.coCreator ? ('Special drill with @' + s.coCreator) : ''),
+              cover: s.cover || '',
+              videoName: s.videoName || (s.name.replace(/\s+/g, '_') + '_Tutorial.mp4'),
+              videoMeta: s.videoMeta || '720×1280 (9:16) · 00:45 · MP4'
+            }, srcI18n.en || {}),
+            fr: Object.assign({ name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' }, srcI18n.fr || {}),
+            es: Object.assign({ name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' }, srcI18n.es || {}),
+            ja: Object.assign({ name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' }, srcI18n.ja || {})
+          }
+        };
+      } else {
+        document.getElementById('skill-drawer-title').textContent = '新增官方技能';
+        document.getElementById('edit-skill-id').value = '';
+        catSelect.value = activeCategory !== 'all' ? activeCategory : '';
+        document.getElementById('edit-skill-creator').value = '';
+        document.getElementById('edit-skill-stars').value = '1';
+        // 新增技能默认排在最后一个位置
+        document.getElementById('edit-skill-sort').value = skills.length;
+
+        skillDrawerState = {
+          editingId: null,
+          enabledLangs: ['en'],
+          activeLang: 'en',
+          i18n: {
+            en: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' },
+            fr: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' },
+            es: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' },
+            ja: { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' }
+          }
+        };
+      }
+
+      document.getElementById('skill-lang-chk-fr').checked = skillDrawerState.enabledLangs.indexOf('fr') !== -1;
+      document.getElementById('skill-lang-chk-es').checked = skillDrawerState.enabledLangs.indexOf('es') !== -1;
+      document.getElementById('skill-lang-chk-ja').checked = skillDrawerState.enabledLangs.indexOf('ja') !== -1;
+      document.getElementById('skill-mention-dropdown').classList.add('hidden');
+
+      renderSkillFormTabs();
+      syncSkillFormInputs();
+      document.getElementById('skill-drawer').classList.remove('hidden');
+    }
+
+    function closeSkillModal() {
+      document.getElementById('skill-drawer').classList.add('hidden');
+      document.getElementById('skill-mention-dropdown').classList.add('hidden');
+    }
+
+    function stepSkillSort(delta) {
+      var input = document.getElementById('edit-skill-sort');
+      var cur = parseInt(input.value, 10) || 0;
+      input.value = Math.max(0, cur + delta);
+    }
+
+    function toggleSkillFormLang(langCode, checked) {
+      if (checked) {
+        if (skillDrawerState.enabledLangs.indexOf(langCode) === -1) {
+          skillDrawerState.enabledLangs.push(langCode);
+        }
+        skillDrawerState.activeLang = langCode;
+      } else {
+        skillDrawerState.enabledLangs = skillDrawerState.enabledLangs.filter(function (l) { return l !== langCode; });
+        if (skillDrawerState.activeLang === langCode) {
+          skillDrawerState.activeLang = skillDrawerState.enabledLangs[0] || 'en';
+        }
+      }
+      renderSkillFormTabs();
+      syncSkillFormInputs();
+    }
+
+    function switchSkillFormLangTab(langCode) {
+      skillDrawerState.activeLang = langCode;
+      renderSkillFormTabs();
+      syncSkillFormInputs();
+    }
+
+    function renderSkillFormTabs() {
+      var container = document.getElementById('skill-form-lang-tabs');
+      var order = ['en', 'fr', 'es', 'ja'].filter(function (code) {
+        return skillDrawerState.enabledLangs.indexOf(code) !== -1;
+      });
+      container.innerHTML = order.map(function (code) {
+        var active = skillDrawerState.activeLang === code;
+        return '<button type="button" class="lang-tab-btn ' + (active ? 'active' : '') + '" onclick="switchSkillFormLangTab(\'' + code + '\')">' +
+               escapeHtml(LANG_LABELS[code]) +
+               '</button>';
+      }).join('');
+    }
+
+    function syncSkillFormInputs() {
+      var data = skillDrawerState.i18n[skillDrawerState.activeLang] || { name: '', desc: '', intro: '', cover: '', videoName: '', videoMeta: '' };
+      document.getElementById('skill-field-name').value = data.name;
+      document.getElementById('skill-field-desc').value = data.desc;
+      document.getElementById('skill-field-intro').value = data.intro;
+
+      document.getElementById('skill-count-name').textContent = data.name.length + ' / 120';
+      document.getElementById('skill-count-desc').textContent = data.desc.length + ' / 2000';
+      document.getElementById('skill-count-intro').textContent = data.intro.length + ' / 500';
+
+      // 封面回显
+      var cPlaceholder = document.getElementById('skill-cover-placeholder');
+      var cPreview = document.getElementById('skill-cover-preview');
+      var cImg = document.getElementById('skill-cover-img');
+      if (data.cover) {
+        cImg.src = data.cover;
+        cPlaceholder.classList.add('hidden');
+        cPreview.classList.remove('hidden');
+      } else {
+        cImg.src = '';
+        cPlaceholder.classList.remove('hidden');
+        cPreview.classList.add('hidden');
+      }
+
+      // 教学视频回显
+      var vPlaceholder = document.getElementById('skill-video-placeholder');
+      var vPreview = document.getElementById('skill-video-preview');
+      if (data.videoName) {
+        document.getElementById('skill-video-filename').textContent = data.videoName;
+        document.getElementById('skill-video-meta').textContent = data.videoMeta || '720×1280 (9:16) · MP4';
+        vPlaceholder.classList.add('hidden');
+        vPreview.classList.remove('hidden');
+      } else {
+        vPlaceholder.classList.remove('hidden');
+        vPreview.classList.add('hidden');
+      }
+    }
+
+    function updateSkillI18nField(field, value) {
+      skillDrawerState.i18n[skillDrawerState.activeLang][field] = value;
+      if (field === 'name') {
+        document.getElementById('skill-count-name').textContent = value.length + ' / 120';
+      } else if (field === 'desc') {
+        document.getElementById('skill-count-desc').textContent = value.length + ' / 2000';
+      }
+    }
+
+    function handleSkillIntroInput(value) {
+      skillDrawerState.i18n[skillDrawerState.activeLang].intro = value;
+      document.getElementById('skill-count-intro').textContent = value.length + ' / 500';
+      var dropdown = document.getElementById('skill-mention-dropdown');
+      if (value.slice(-1) === '@') {
+        dropdown.classList.remove('hidden');
+      } else {
+        dropdown.classList.add('hidden');
+      }
+    }
+
+    function insertAtMention() {
+      var textarea = document.getElementById('skill-field-intro');
+      var cur = textarea.value;
+      var next = cur + (cur && cur.slice(-1) !== ' ' ? ' @' : '@');
+      textarea.value = next;
+      handleSkillIntroInput(next);
+      textarea.focus();
+    }
+
+    function selectMentionUser(username) {
+      var textarea = document.getElementById('skill-field-intro');
+      var cur = textarea.value;
+      var next = cur.slice(-1) === '@' ? (cur + username + ' ') : (cur + '@' + username + ' ');
+      textarea.value = next;
+      skillDrawerState.i18n[skillDrawerState.activeLang].intro = next;
+      document.getElementById('skill-count-intro').textContent = next.length + ' / 500';
+      document.getElementById('skill-mention-dropdown').classList.add('hidden');
+      textarea.focus();
+    }
+
+    function handleSkillCoverUpload(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('封面图片大小不能超过 10MB', 'warning');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (evt) {
+        skillDrawerState.i18n[skillDrawerState.activeLang].cover = evt.target.result;
+        syncSkillFormInputs();
+        showToast('已上传技能封面', 'success');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function useSampleSkillCover() {
+      var label = (skillDrawerState.i18n[skillDrawerState.activeLang].name || 'TekXYZ Skill').slice(0, 18);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220">' +
+                '<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="#10b981"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#0f172a"/>' +
+                '</linearGradient></defs>' +
+                '<rect width="320" height="220" fill="url(#sg)"/>' +
+                '<circle cx="260" cy="48" r="20" fill="#a3e635"/>' +
+                '<text x="20" y="185" fill="#ffffff" font-family="sans-serif" font-size="20" font-weight="700">' + escapeHtml(label) + '</text>' +
+                '</svg>';
+      skillDrawerState.i18n[skillDrawerState.activeLang].cover = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      syncSkillFormInputs();
+      showToast('已填充示例封面');
+    }
+
+    function clearSkillCover(e) {
+      e.stopPropagation();
+      skillDrawerState.i18n[skillDrawerState.activeLang].cover = '';
+      syncSkillFormInputs();
+    }
+
+    function handleSkillVideoUpload(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      skillDrawerState.i18n[skillDrawerState.activeLang].videoName = file.name;
+      skillDrawerState.i18n[skillDrawerState.activeLang].videoMeta = '720×1280 (9:16) · ' + sizeMb + ' MB · 已选择';
+      syncSkillFormInputs();
+      showToast('已选择教学视频：' + file.name, 'success');
+      e.target.value = '';
+    }
+
+    function useSampleSkillVideo() {
+      var title = (skillDrawerState.i18n[skillDrawerState.activeLang].name || 'Official_Skill').replace(/\s+/g, '_');
+      skillDrawerState.i18n[skillDrawerState.activeLang].videoName = title + '_9x16_HD.mp4';
+      skillDrawerState.i18n[skillDrawerState.activeLang].videoMeta = '720×1280 (9:16) · 00:38 · 14.2 MB · MP4';
+      syncSkillFormInputs();
+      showToast('已填充示例教学视频', 'success');
+    }
+
+    function clearSkillVideo(e) {
+      e.stopPropagation();
+      skillDrawerState.i18n[skillDrawerState.activeLang].videoName = '';
+      skillDrawerState.i18n[skillDrawerState.activeLang].videoMeta = '';
+      syncSkillFormInputs();
+    }
+
+    function previewSkillDrawerEffect() {
+      var curLang = skillDrawerState.activeLang;
+      var data = skillDrawerState.i18n[curLang];
+      var catId = document.getElementById('edit-skill-category').value;
+      var catObj = categories.find(function (c) { return c.id === catId; });
+      var creator = document.getElementById('edit-skill-creator').value || 'TekXYZ';
+      var stars = document.getElementById('edit-skill-stars').value || '1';
+
+      document.getElementById('detail-modal-body').innerHTML =
+        '<div style="background:#0f172a;color:#f8fafc;border-radius:12px;padding:16px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+            '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(163,230,53,0.18);color:#a3e635;">客户端效果预览 · ' + escapeHtml(LANG_LABELS[curLang]) + '</span>' +
+            '<span style="font-size:11px;color:#94a3b8;">' + escapeHtml(catObj ? catObj.name : '未选分类') + '</span>' +
+          '</div>' +
+          '<div class="thumb-box" style="width:100%;height:170px;border-radius:10px;margin-bottom:12px;">' +
+            (data.cover ? '<img src="' + data.cover + '" style="width:100%;height:100%;object-fit:cover;" />' : getAthleteSvg('punch')) +
+            '<span class="thumb-play" style="width:36px;height:36px;font-size:13px;">▶</span>' +
+          '</div>' +
+          '<div style="font-size:16px;font-weight:700;font-style:italic;">' + escapeHtml(data.name || '未填写技能名称') + '</div>' +
+          '<div style="font-size:12px;color:#facc15;margin:4px 0;">★ ' + escapeHtml(stars) + ' 星 · ' + escapeHtml(creator) + '</div>' +
+          '<div style="font-size:12px;color:#cbd5e1;line-height:1.5;margin-top:8px;">' + escapeHtml(data.desc || '暂无技能说明') + '</div>' +
+          (data.intro ? '<div style="font-size:11px;color:#93c5fd;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">技能来源说明：' + escapeHtml(data.intro) + '</div>' : '') +
+        '</div>' +
+        '<div style="display:flex;justify-content:flex-end;margin-top:14px;">' +
+          '<button type="button" class="btn btn-default" onclick="closeDetailModal()">关闭预览</button>' +
+        '</div>';
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function submitSkillDrawer(targetStatus) {
+      var catId = document.getElementById('edit-skill-category').value;
+      var creatorRaw = document.getElementById('edit-skill-creator').value;
+      var starsVal = parseFloat(document.getElementById('edit-skill-stars').value) || 1;
+      var rawSortStr = document.getElementById('edit-skill-sort').value.trim();
+      var sortVal = rawSortStr === '' ? skills.length : Math.max(0, parseInt(rawSortStr, 10) || 0);
+      var enData = skillDrawerState.i18n.en;
+
+      if (!catId) {
+        showToast('请选择技能分类', 'warning');
+        return;
+      }
+      if (!creatorRaw) {
+        showToast('请选择认证主体', 'warning');
+        return;
+      }
+      if (!enData.name || !enData.name.trim()) {
+        skillDrawerState.activeLang = 'en';
+        renderSkillFormTabs();
+        syncSkillFormInputs();
+        showToast('请填写必选语言 English(英语) 的技能名称', 'warning');
+        return;
+      }
+
+      if (targetStatus === 'published') {
+        for (var i = 0; i < skillDrawerState.enabledLangs.length; i++) {
+          var code = skillDrawerState.enabledLangs[i];
+          var lData = skillDrawerState.i18n[code];
+          if (!lData.name.trim() || !lData.desc.trim() || !lData.videoName) {
+            skillDrawerState.activeLang = code;
+            renderSkillFormTabs();
+            syncSkillFormInputs();
+            showToast('发布前请完善 ' + LANG_LABELS[code] + ' 的名称、说明与教学视频', 'warning');
+            return;
+          }
+        }
+      }
+
+      var parts = creatorRaw.split('·');
+      var creatorName = parts[0].trim();
+      var coCreatorName = parts[1] ? parts[1].trim() : '';
+
+      var payload = {
+        name: enData.name.trim(),
+        categoryId: catId,
+        stars: starsVal,
+        creator: creatorName,
+        coCreator: coCreatorName,
+        status: targetStatus,
+        desc: enData.desc.trim(),
+        intro: enData.intro.trim(),
+        cover: enData.cover,
+        videoName: enData.videoName,
+        videoMeta: enData.videoMeta,
+        langs: skillDrawerState.enabledLangs.slice(),
+        i18n: JSON.parse(JSON.stringify(skillDrawerState.i18n)),
+        updatedAt: '2026-12-08 10:30:00'
+      };
+
+      var idRaw = document.getElementById('edit-skill-id').value;
+      var savedItem;
+      if (idRaw) {
+        var oldIdx = skills.findIndex(function (s) { return s.id === Number(idRaw); });
+        savedItem = Object.assign({}, skills[oldIdx], payload);
+        if (oldIdx !== -1) skills.splice(oldIdx, 1);
+      } else {
+        var maxId = skills.reduce(function (m, s) { return Math.max(m, s.id); }, 100);
+        savedItem = Object.assign({
+          id: maxId + 1,
+          learners: 0,
+          hidden: false,
+          pose: 'punch'
+        }, payload);
+      }
+
+      // 替换目标排序位置，其余后续技能自动往后顺延；若未修改（默认为末尾），则追加到最后
+      var insertIdx = Math.min(sortVal, skills.length);
+      skills.splice(insertIdx, 0, savedItem);
+
+      closeSkillModal();
+      renderAll();
+      showToast(
+        targetStatus === 'published'
+          ? ('已保存并发布官方技能「' + savedItem.name + '」（第 ' + (insertIdx + 1) + ' 位）')
+          : ('已保存草稿「' + savedItem.name + '」（不影响线上版本）'),
+        'success'
+      );
+    }
+
+    // ==================== 8. 新增 / 编辑技能分类多语言弹窗逻辑 (复刻图六) ====================
+    var LANG_LABELS = {
+      en: 'English(英语)',
+      fr: 'Français(法语)',
+      es: 'Espanol(西班牙语)',
+      ja: '日本語(日语)'
+    };
+
+    var catFormState = {
+      editingId: null,
+      enabledLangs: ['en'],
+      activeLang: 'en',
+      i18n: {
+        en: { name: '', subtitle: '', desc: '', cover: '' },
+        fr: { name: '', subtitle: '', desc: '', cover: '' },
+        es: { name: '', subtitle: '', desc: '', cover: '' },
+        ja: { name: '', subtitle: '', desc: '', cover: '' }
+      },
+      sort: 0
+    };
+
+    function openCategoryFormModal(editCatId) {
+      if (editCatId) {
+        var cat = categories.find(function (c) { return c.id === editCatId; });
+        if (!cat) return;
+        var idx = categories.findIndex(function (c) { return c.id === editCatId; });
+        var srcI18n = cat.i18n || {};
+        catFormState = {
+          editingId: cat.id,
+          enabledLangs: cat.langs && cat.langs.length ? cat.langs.slice() : ['en'],
+          activeLang: 'en',
+          i18n: {
+            en: Object.assign({ name: cat.name || '', subtitle: cat.subtitle || '', desc: cat.desc || '', cover: cat.cover || '' }, srcI18n.en || {}),
+            fr: Object.assign({ name: '', subtitle: '', desc: '', cover: '' }, srcI18n.fr || {}),
+            es: Object.assign({ name: '', subtitle: '', desc: '', cover: '' }, srcI18n.es || {}),
+            ja: Object.assign({ name: '', subtitle: '', desc: '', cover: '' }, srcI18n.ja || {})
+          },
+          sort: idx >= 0 ? idx : categories.length
+        };
+        document.getElementById('cat-form-modal-title').textContent = '编辑技能分类';
+      } else {
+        // 新增分类默认排在最后一个位置
+        catFormState = {
+          editingId: null,
+          enabledLangs: ['en'],
+          activeLang: 'en',
+          i18n: {
+            en: { name: '', subtitle: '', desc: '', cover: '' },
+            fr: { name: '', subtitle: '', desc: '', cover: '' },
+            es: { name: '', subtitle: '', desc: '', cover: '' },
+            ja: { name: '', subtitle: '', desc: '', cover: '' }
+          },
+          sort: categories.length
+        };
+        document.getElementById('cat-form-modal-title').textContent = '新增技能分类';
+      }
+
+      document.getElementById('lang-chk-fr').checked = catFormState.enabledLangs.indexOf('fr') !== -1;
+      document.getElementById('lang-chk-es').checked = catFormState.enabledLangs.indexOf('es') !== -1;
+      document.getElementById('lang-chk-ja').checked = catFormState.enabledLangs.indexOf('ja') !== -1;
+      document.getElementById('cat-field-sort').value = catFormState.sort;
+
+      renderCategoryFormTabs();
+      syncCategoryFormInputs();
+      document.getElementById('category-form-modal').classList.remove('hidden');
+    }
+
+    function closeCategoryFormModal() {
+      document.getElementById('category-form-modal').classList.add('hidden');
+    }
+
+    function toggleCategoryFormLang(langCode, checked) {
+      if (checked) {
+        if (catFormState.enabledLangs.indexOf(langCode) === -1) {
+          catFormState.enabledLangs.push(langCode);
+        }
+        catFormState.activeLang = langCode;
+      } else {
+        catFormState.enabledLangs = catFormState.enabledLangs.filter(function (l) { return l !== langCode; });
+        if (catFormState.activeLang === langCode) {
+          catFormState.activeLang = catFormState.enabledLangs[0] || 'en';
+        }
+      }
+      renderCategoryFormTabs();
+      syncCategoryFormInputs();
+    }
+
+    function switchCategoryFormLangTab(langCode) {
+      catFormState.activeLang = langCode;
+      renderCategoryFormTabs();
+      syncCategoryFormInputs();
+    }
+
+    function renderCategoryFormTabs() {
+      var container = document.getElementById('cat-form-lang-tabs');
+      var order = ['en', 'fr', 'es', 'ja'].filter(function (code) {
+        return catFormState.enabledLangs.indexOf(code) !== -1;
+      });
+      container.innerHTML = order.map(function (code) {
+        var active = catFormState.activeLang === code;
+        return '<button type="button" class="lang-tab-btn ' + (active ? 'active' : '') + '" onclick="switchCategoryFormLangTab(\'' + code + '\')">' +
+               escapeHtml(LANG_LABELS[code]) +
+               '</button>';
+      }).join('');
+    }
+
+    function syncCategoryFormInputs() {
+      var data = catFormState.i18n[catFormState.activeLang] || { name: '', subtitle: '', desc: '', cover: '' };
+      document.getElementById('cat-field-name').value = data.name;
+      document.getElementById('cat-field-subtitle').value = data.subtitle;
+      document.getElementById('cat-field-desc').value = data.desc;
+
+      document.getElementById('cat-count-name').textContent = data.name.length + ' / 120';
+      document.getElementById('cat-count-subtitle').textContent = data.subtitle.length + ' / 200';
+      document.getElementById('cat-count-desc').textContent = data.desc.length + ' / 5000';
+
+      var placeholder = document.getElementById('cat-cover-placeholder');
+      var preview = document.getElementById('cat-cover-preview');
+      var img = document.getElementById('cat-cover-img');
+      if (data.cover) {
+        img.src = data.cover;
+        placeholder.classList.add('hidden');
+        preview.classList.remove('hidden');
+      } else {
+        img.src = '';
+        placeholder.classList.remove('hidden');
+        preview.classList.add('hidden');
+      }
+    }
+
+    function updateCategoryField(field, value) {
+      catFormState.i18n[catFormState.activeLang][field] = value;
+      if (field === 'name') {
+        document.getElementById('cat-count-name').textContent = value.length + ' / 120';
+      } else if (field === 'subtitle') {
+        document.getElementById('cat-count-subtitle').textContent = value.length + ' / 200';
+      } else if (field === 'desc') {
+        document.getElementById('cat-count-desc').textContent = value.length + ' / 5000';
+      }
+    }
+
+    function handleCategoryCoverUpload(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('图片大小不能超过 10MB', 'warning');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (evt) {
+        catFormState.i18n[catFormState.activeLang].cover = evt.target.result;
+        syncCategoryFormInputs();
+        showToast('封面图片上传成功', 'success');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function useSampleCategoryCover() {
+      var label = (catFormState.i18n[catFormState.activeLang].name || 'TekXYZ Skill').slice(0, 18);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220">' +
+                '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="#34d399"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e1b4b"/>' +
+                '</linearGradient></defs>' +
+                '<rect width="320" height="220" fill="url(#g)"/>' +
+                '<circle cx="255" cy="54" r="22" fill="#a3e635" opacity="0.9"/>' +
+                '<text x="24" y="182" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="700">' + escapeHtml(label) + '</text>' +
+                '</svg>';
+      catFormState.i18n[catFormState.activeLang].cover = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      syncCategoryFormInputs();
+      showToast('已应用示例封面图');
+    }
+
+    function clearCategoryCover(e) {
+      e.stopPropagation();
+      catFormState.i18n[catFormState.activeLang].cover = '';
+      syncCategoryFormInputs();
+    }
+
+    function stepCategorySort(delta) {
+      var input = document.getElementById('cat-field-sort');
+      var cur = parseInt(input.value, 10) || 0;
+      var next = Math.max(0, cur + delta);
+      input.value = next;
+      catFormState.sort = next;
+    }
+
+    function saveCategoryFormModal() {
+      var enData = catFormState.i18n.en;
+      if (!enData.name || !enData.name.trim()) {
+        catFormState.activeLang = 'en';
+        renderCategoryFormTabs();
+        syncCategoryFormInputs();
+        showToast('请填写必选语言 English(英语) 的分类名称', 'warning');
+        return;
+      }
+
+      var rawSortStr = document.getElementById('cat-field-sort').value.trim();
+      var sortVal = rawSortStr === '' ? categories.length : Math.max(0, parseInt(rawSortStr, 10) || 0);
+      var newCat = {
+        id: catFormState.editingId || ('cat-' + Date.now()),
+        name: enData.name.trim(),
+        subtitle: enData.subtitle.trim(),
+        desc: enData.desc.trim() || (enData.name.trim() + ' certified drills.'),
+        cover: enData.cover || '',
+        langs: catFormState.enabledLangs.slice(),
+        i18n: JSON.parse(JSON.stringify(catFormState.i18n))
+      };
+
+      if (catFormState.editingId) {
+        var oldIdx = categories.findIndex(function (c) { return c.id === catFormState.editingId; });
+        if (oldIdx !== -1) categories.splice(oldIdx, 1);
+      }
+
+      // 替换目标排序位置，其余后续分类自动往后顺延；若未修改（默认为末尾），则追加到最后
+      var insertIdx = Math.min(sortVal, categories.length);
+      categories.splice(insertIdx, 0, newCat);
+
+      closeCategoryFormModal();
+      if (!document.getElementById('category-manage-modal').classList.contains('hidden')) {
+        renderCategoryManageList();
+      }
+      renderAll();
+      showToast((catFormState.editingId ? '已更新' : '已新增') + '技能分类「' + newCat.name + '」（第 ' + (insertIdx + 1) + ' 位）', 'success');
+    }
+
+    // ==================== 9. 分类列表管理弹窗 ====================
+    function openCategoryManageModal() {
+      renderCategoryManageList();
+      document.getElementById('category-manage-modal').classList.remove('hidden');
+    }
+
+    function closeCategoryManageModal() {
+      document.getElementById('category-manage-modal').classList.add('hidden');
+    }
+
+    function renderCategoryManageList() {
+      var container = document.getElementById('category-manage-list');
+      var fixedHtml =
+        '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;border:1px solid #e5e7eb;background:#f8fafc;color:#6b7280;">' +
+          '<div style="display:flex;align-items:center;gap:8px;font-weight:600;">' +
+            '<span style="font-size:11px;padding:2px 6px;border-radius:4px;background:#e5e7eb;color:#4b5563;">固定首位</span>' +
+            '<span>全部</span>' +
+          '</div>' +
+          '<span style="font-size:11px;">不可移动</span>' +
+        '</div>';
+
+      var listHtml = categories.map(function (cat, idx) {
+        var langTags = (cat.langs || ['en']).map(function (l) {
+          return '<span style="padding:1px 5px;border-radius:4px;background:#eff6ff;color:#1677ff;font-size:10px;font-weight:600;margin-left:4px;">' + l.toUpperCase() + '</span>';
+        }).join('');
+
+        var thumbHtml = cat.cover
+          ? '<img src="' + cat.cover + '" style="width:38px;height:38px;border-radius:6px;object-fit:cover;border:1px solid #e5e7eb;" />'
+          : '<div style="width:38px;height:38px;border-radius:6px;background:linear-gradient(135deg,#34d399,#2563eb);color:#fff;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;">' + escapeHtml(cat.name.slice(0, 2).toUpperCase()) + '</div>';
+
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid #e5e7eb;background:#ffffff;cursor:grab;" ' +
+               'draggable="true" ' +
+               'ondragstart="handleModalCatDragStart(event, \'' + escapeHtml(cat.id) + '\')" ' +
+               'ondragover="handleModalCatDragOver(event)" ' +
+               'ondragleave="handleModalCatDragLeave(event)" ' +
+               'ondrop="handleModalCatDrop(event, \'' + escapeHtml(cat.id) + '\')" ' +
+               'ondragend="handleModalCatDragEnd(event)">' +
+               '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;pointer-events:none;">' +
+                 '<span style="color:#94a3b8;font-weight:700;">⋮⋮</span>' +
+                 thumbHtml +
+                 '<div style="min-width:0;flex:1;">' +
+                   '<div style="font-weight:700;color:#1f2937;">' +
+                     '<span style="color:#1677ff;margin-right:4px;">#' + (idx + 1) + '</span>' +
+                     escapeHtml(cat.name) + langTags +
+                   '</div>' +
+                   '<div style="font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' +
+                     escapeHtml((cat.subtitle ? cat.subtitle + ' · ' : '') + (cat.desc || '')) +
+                   '</div>' +
+                 '</div>' +
+               '</div>' +
+               '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                 '<button type="button" class="op-btn op-detail" onclick="openCategoryFormModal(\'' + escapeHtml(cat.id) + '\')">编辑</button>' +
+                 '<button type="button" class="icon-circle-btn" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveCategoryOrder(\'' + escapeHtml(cat.id) + '\', -1)">▲</button>' +
+                 '<button type="button" class="icon-circle-btn" ' + (idx === categories.length - 1 ? 'disabled' : '') + ' onclick="moveCategoryOrder(\'' + escapeHtml(cat.id) + '\', 1)">▼</button>' +
+               '</div>' +
+               '</div>';
+      }).join('');
+
+      container.innerHTML = fixedHtml + listHtml;
+    }
+
+    function handleModalCatDragStart(e, catId) {
+      draggedModalCategoryId = catId;
+      e.currentTarget.classList.add('dragging-row');
+    }
+    function handleModalCatDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over-row');
+    }
+    function handleModalCatDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-row');
+    }
+    function handleModalCatDrop(e, targetCatId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-row');
+      if (!draggedModalCategoryId || draggedModalCategoryId === targetCatId) return;
+      var fromIdx = categories.findIndex(function (c) { return c.id === draggedModalCategoryId; });
+      var toIdx = categories.findIndex(function (c) { return c.id === targetCatId; });
+      if (fromIdx === -1 || toIdx === -1) return;
+      var moved = categories.splice(fromIdx, 1)[0];
+      categories.splice(toIdx, 0, moved);
+      showToast('已调整分类顺序：「' + moved.name + '」移至第 ' + (toIdx + 1) + ' 位', 'success');
+      renderCategoryManageList();
+      renderAll();
+    }
+    function handleModalCatDragEnd(e) {
+      e.currentTarget.classList.remove('dragging-row');
+      var rows = document.querySelectorAll('.drag-over-row');
+      for (var i = 0; i < rows.length; i++) {
+        rows[i].classList.remove('drag-over-row');
+      }
+      draggedModalCategoryId = null;
+    }
+
+    function moveCategoryOrder(catId, direction) {
+      var idx = categories.findIndex(function (c) { return c.id === catId; });
+      var targetIdx = idx + direction;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= categories.length) return;
+      var moved = categories.splice(idx, 1)[0];
+      categories.splice(targetIdx, 0, moved);
+      showToast('已调整分类顺序：「' + moved.name + '」移至第 ' + (targetIdx + 1) + ' 位', 'success');
+      renderCategoryManageList();
+      renderAll();
+    }
+
+    // ==================== 10. 确认弹窗与全局重置 ====================
+    var confirmCallback = null;
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirm-ok-btn').addEventListener('click', function () {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    function resetFilters() {
+      document.getElementById('filter-id').value = '';
+      document.getElementById('filter-keyword').value = '';
+      document.getElementById('filter-status').value = 'all';
+      document.getElementById('filter-date').value = '';
+      renderAll();
+      showToast('已重置筛选条件');
+    }
+
+    function resetAllDemoData() {
+      categories = JSON.parse(JSON.stringify(INITIAL_CATEGORIES));
+      skills = JSON.parse(JSON.stringify(INITIAL_SKILLS));
+      activeCategory = 'all';
+      selectedSkillIds = {};
+      resetFilters();
+      showToast('已恢复初始演示数据', 'success');
+    }
+
+    function renderAll() {
+      renderCategoryTabs();
+      renderSkillsWorkspace();
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
