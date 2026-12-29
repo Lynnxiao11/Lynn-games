@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout History — Body Metrics Flow Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #0D0D10;
+      --bg-surface: #141418;
+      --bg-card: #1C1C22;
+      --border-subtle: #2A2A32;
+      --accent-hits: #FF5A36;
+      --accent-duration: #34D399;
+      --accent-calories: #FBBF24;
+      --text-primary: #F4F4F6;
+      --text-secondary: #8E8E9A;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #1d1d26 0%, #09090c 55%, #050507 100%);
+      color: var(--text-primary);
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide scrollbar inside phone frame while keeping scroll */
+    .phone-scroll::-webkit-scrollbar {
+      width: 0px;
+      height: 0px;
+    }
+    .phone-scroll {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Sleek iPhone frame */
+    .iphone-frame {
+      width: 390px;
+      height: 812px;
+      max-height: 92vh;
+      background: var(--bg-app);
+      border-radius: 48px;
+      box-shadow:
+        0 0 0 11px #1e1e24,
+        0 0 0 13px #32323c,
+        0 30px 70px rgba(0, 0, 0, 0.78),
+        0 0 80px rgba(255, 90, 54, 0.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 480px) {
+      .iphone-frame {
+        width: 100%;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Pulse highlight on Workout History shortcut */
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(255, 90, 54, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(255, 90, 54, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 90, 54, 0); }
+    }
+    .workout-shortcut-pulse {
+      animation: pulse-ring 2s infinite;
+      border: 1.5px solid rgba(255, 90, 54, 0.9) !important;
+      background: linear-gradient(180deg, rgba(255, 90, 54, 0.16), rgba(28, 28, 34, 0.95)) !important;
+    }
+
+    /* Screen slide transitions */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    .screen-hidden-right {
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+    .screen-hidden-left {
+      transform: translateX(-24%);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .screen-active {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Bottom sheet animation */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 5, 8, 0.62);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: linear-gradient(180deg, #1f1f27 0%, #15151a 100%);
+      border-top: 1px solid #32323e;
+      border-radius: 28px 28px 0 0;
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(105%);
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 10px 20px 26px;
+    }
+    .bottom-sheet.open {
+      transform: translateY(0);
+    }
+
+    /* Custom dark range sliders */
+    input[type="range"].dark-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #2c2c36;
+      outline: none;
+    }
+    input[type="range"].dark-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--accent-calories);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].dark-slider::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+
+    /* Toast */
+    .phone-toast {
+      position: absolute;
+      top: 56px;
+      left: 16px;
+      right: 16px;
+      z-index: 70;
+      transform: translateY(-20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .phone-toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Calorie update pop */
+    @keyframes value-flash {
+      0% { transform: scale(1); color: #FBBF24; }
+      45% { transform: scale(1.14); color: #34D399; }
+      100% { transform: scale(1); color: #F4F4F6; }
+    }
+    .flash-update {
+      animation: value-flash 0.65s ease;
+    }
+
+    /* Bar chart grow */
+    .chart-bar {
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    /* Ring stroke transition */
+    .ring-progress {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 p-0 sm:p-6">
+
+  <!-- ========================================================= -->
+  <!-- PM TESTING CONTROL PANEL (Outside iPhone Frame)           -->
+  <!-- ========================================================= -->
+  <aside id="pmPanel" class="w-full max-w-[360px] lg:w-[320px] bg-[#141419]/95 border border-[#2A2A32] rounded-2xl p-4 sm:p-5 shadow-2xl backdrop-blur-md m-3 lg:m-0">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#34D399]"></span>
+          <h2 class="text-sm font-bold tracking-wide text-white">PM 测试控制台</h2>
+        </div>
+        <p class="text-[11px] text-[#8E8E9A] mt-0.5">Demo Controls · 方案二 + 方案四原型</p>
+      </div>
+      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#2A2A32] text-[#FBBF24]">Interactive</span>
+    </div>
+
+    <div class="space-y-4">
+      <!-- 1. User State -->
+      <div>
+        <label class="block text-[11px] font-semibold text-[#8E8E9A] mb-1.5">1. 场景切换 (User Data State)</label>
+        <div class="grid grid-cols-2 gap-1.5 bg-[#0D0D10] p-1 rounded-xl border border-[#2A2A32]">
+          <button id="ctrlDataHas" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all bg-[#262630] text-white shadow-sm">
+            有运动记录
+          </button>
+          <button id="ctrlDataEmpty" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white">
+            新用户空状态
+          </button>
+        </div>
+        <p class="text-[10px] text-[#6E6E7A] mt-1">
+          有数据用户进入会自动弹出半屏引导；空状态用户避免强阻断，仅展示页内轻量引导。
+        </p>
+      </div>
+
+      <!-- 2. Body Metrics State -->
+      <div>
+        <label class="block text-[11px] font-semibold text-[#8E8E9A] mb-1.5">2. 身体数据状态 (Body Metrics)</label>
+        <div class="grid grid-cols-3 gap-1.5 bg-[#0D0D10] p-1 rounded-xl border border-[#2A2A32]">
+          <button id="ctrlMetricMissing" class="py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all bg-[#FF5A36]/20 text-[#FF7A5C] border border-[#FF5A36]/40">
+            未填写
+          </button>
+          <button id="ctrlMetricSkipped" class="py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white">
+            已跳过
+          </button>
+          <button id="ctrlMetricDone" class="py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white">
+            已完善
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Language Toggle -->
+      <div>
+        <label class="block text-[11px] font-semibold text-[#8E8E9A] mb-1.5">3. App 内文案语言 (Copy Language)</label>
+        <div class="grid grid-cols-2 gap-1.5 bg-[#0D0D10] p-1 rounded-xl border border-[#2A2A32]">
+          <button id="ctrlLangEn" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all bg-[#262630] text-white">
+            English (原版)
+          </button>
+          <button id="ctrlLangZh" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white">
+            简体中文
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="pt-2 border-t border-[#2A2A32] space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="ctrlGoHistory" class="py-2 px-3 rounded-xl bg-[#FF5A36] hover:bg-[#ff6d4c] text-white text-xs font-semibold transition-colors">
+            进入运动记录
+          </button>
+          <button id="ctrlResetFlow" class="py-2 px-3 rounded-xl bg-[#262630] hover:bg-[#323240] text-[#E4E4EA] text-xs font-semibold transition-colors border border-[#32323e]">
+            重置引导流程
+          </button>
+        </div>
+        <button id="ctrlOpenSheet" class="w-full py-2 px-3 rounded-xl bg-[#1C1C22] hover:bg-[#24242c] text-[#FBBF24] text-[11px] font-semibold border border-[#FBBF24]/30 transition-colors">
+          手动唤起半屏弹窗 (Bottom Sheet)
+        </button>
+      </div>
+
+      <!-- Current Status Readout -->
+      <div class="bg-[#0D0D10] rounded-xl p-2.5 border border-[#23232b] text-[10px] space-y-1 text-[#8E8E9A]">
+        <div class="flex justify-between">
+          <span>当前页面:</span>
+          <span id="statusScreen" class="text-white font-semibold">Profile (个人主页)</span>
+        </div>
+        <div class="flex justify-between">
+          <span>身体数据:</span>
+          <span id="statusMetrics" class="text-[#FBBF24] font-semibold tabular-nums">默认值 (170cm / 70kg / 28y)</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Banner 兜底:</span>
+          <span id="statusBanner" class="text-[#8E8E9A] font-semibold">隐藏</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- IPHONE MOBILE VIEWPORT                                    -->
+  <!-- ========================================================= -->
+  <div class="iphone-frame" id="iphoneFrame">
+
+    <!-- Status Bar -->
+    <div class="relative z-30 flex items-center justify-between px-6 pt-3 pb-2 text-[12px] font-semibold text-white bg-transparent select-none shrink-0">
+      <span class="tabular-nums">9:41</span>
+      <!-- Dynamic Island -->
+      <div class="w-[104px] h-[26px] bg-black rounded-full absolute left-1/2 -translate-x-1/2 top-2.5 border border-[#1f1f26]"></div>
+      <div class="flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M2 18h3v3H2v-3zm5-4h3v7H7v-7zm5-5h3v12h-3V9zm5-5h3v17h-3V4z"/></svg>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4.24-2.83a6 6 0 0 1 8.48 0l1.42-1.42a8 8 0 0 0-11.32 0l1.42 1.42zm-2.83-2.83a10 10 0 0 1 14.14 0l1.42-1.42a12 12 0 0 0-16.98 0l1.42 1.42z"/></svg>
+        <div class="w-5 h-2.5 rounded-[3px] border border-white/60 p-[1.5px] flex items-center">
+          <div class="h-full w-4/5 bg-white rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-App Toast -->
+    <div id="phoneToast" class="phone-toast">
+      <div id="phoneToastInner" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#22222b]/95 border border-[#3a3a46] shadow-xl text-xs font-medium text-white backdrop-blur-md">
+        <span id="phoneToastIcon">✨</span>
+        <span id="phoneToastText">Saved!</span>
+      </div>
+    </div>
+
+    <!-- Screens Container -->
+    <div class="relative flex-1 overflow-hidden">
+
+      <!-- ===================================================== -->
+      <!-- SCREEN 1: PROFILE PAGE (个人主页)                      -->
+      <!-- ===================================================== -->
+      <section id="screenProfile" class="screen screen-active">
+        <div class="flex-1 overflow-y-auto phone-scroll px-4 pb-20">
+          <!-- Profile Top Bar -->
+          <div class="flex items-center justify-between pt-2 pb-3">
+            <span class="text-xs text-[#8E8E9A] flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
+              <span data-i18n="connectedStatus">Bluetooth Connected</span>
+            </span>
+            <button class="w-8 h-8 rounded-full bg-[#1C1C22] border border-[#2A2A32] flex items-center justify-center text-[#8E8E9A]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+
+          <!-- Avatar & Bio -->
+          <div class="flex flex-col items-center text-center mt-1">
+            <div class="relative">
+              <div class="w-20 h-20 rounded-full p-[2.5px] bg-gradient-to-tr from-[#FF5A36] via-[#FBBF24] to-[#34D399]">
+                <div class="w-full h-full rounded-full bg-[#24242e] flex items-center justify-center text-3xl select-none">
+                  🥊
+                </div>
+              </div>
+              <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#FBBF24] text-[#0D0D10] text-[9px] font-extrabold tracking-wide">
+                LV.7
+              </span>
+            </div>
+
+            <div class="mt-3 flex items-center gap-1.5">
+              <h1 class="text-lg font-bold text-white">Gary</h1>
+              <svg class="w-3.5 h-3.5 text-[#8E8E9A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <p class="text-[11px] text-[#8E8E9A] mt-0.5">🇺🇸 USA · Unlocked</p>
+            <p class="text-xs text-[#C4C4CE] mt-2 max-w-[260px] leading-relaxed">
+              The best boxing reflex ball player in the USA. Training every day for speed & power.
+            </p>
+          </div>
+
+          <!-- Social Stats Row -->
+          <div class="grid grid-cols-4 gap-2 mt-4 py-3 border-y border-[#1E1E26] text-center">
+            <div>
+              <div class="text-sm font-bold text-white tabular-nums">7569</div>
+              <div class="text-[10px] text-[#8E8E9A]">Likes</div>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white tabular-nums">128</div>
+              <div class="text-[10px] text-[#8E8E9A]">Shares</div>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white tabular-nums">7569</div>
+              <div class="text-[10px] text-[#8E8E9A]">Views</div>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white tabular-nums">412</div>
+              <div class="text-[10px] text-[#8E8E9A]">Comments</div>
+            </div>
+          </div>
+
+          <!-- Shortcut Icons Row -->
+          <div class="grid grid-cols-4 gap-2 mt-4">
+            <!-- HIGHLIGHTED: Workout History -->
+            <button id="btnOpenWorkoutHistory" class="workout-shortcut-pulse relative rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center transition-transform active:scale-95 cursor-pointer">
+              <span class="absolute -top-2 right-1 px-1.5 py-[1px] rounded-full bg-[#FF5A36] text-[8px] font-bold text-white uppercase tracking-wider shadow">
+                TAP
+              </span>
+              <div class="w-9 h-9 rounded-xl bg-[#FF5A36]/20 flex items-center justify-center text-[#FF5A36]">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+              </div>
+              <span class="text-[10px] font-semibold text-white leading-tight" data-i18n="shortcutHistory">Workout<br/>History</span>
+            </button>
+
+            <div class="bg-[#1C1C22] border border-[#2A2A32] rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center opacity-80">
+              <div class="w-9 h-9 rounded-xl bg-[#34D399]/15 flex items-center justify-center text-[#34D399]">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
+              </div>
+              <span class="text-[10px] font-medium text-[#C4C4CE] leading-tight">Connected</span>
+            </div>
+
+            <div class="bg-[#1C1C22] border border-[#2A2A32] rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center opacity-80">
+              <div class="w-9 h-9 rounded-xl bg-[#FBBF24]/15 flex items-center justify-center text-[#FBBF24]">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+              <span class="text-[10px] font-medium text-[#C4C4CE] leading-tight">My Points</span>
+            </div>
+
+            <div class="bg-[#1C1C22] border border-[#2A2A32] rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center opacity-80">
+              <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-white">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+              <span class="text-[10px] font-medium text-[#C4C4CE] leading-tight">Shop</span>
+            </div>
+          </div>
+
+          <!-- Profile Tabs & Video Grid -->
+          <div class="flex items-center justify-around mt-5 pb-2 border-b border-[#1E1E26] text-[#8E8E9A]">
+            <span class="text-white border-b-2 border-white pb-1.5 px-3 text-xs font-semibold">Posts</span>
+            <span class="pb-1.5 px-3 text-xs font-medium">Saved</span>
+            <span class="pb-1.5 px-3 text-xs font-medium">Liked</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 mt-2">
+            <div class="aspect-[3/4] rounded-xl bg-gradient-to-br from-[#2a2130] to-[#141418] border border-[#2A2A32] p-2 flex flex-col justify-between relative overflow-hidden">
+              <span class="text-[9px] font-bold bg-[#FF5A36] text-white px-1.5 py-0.5 rounded w-fit">CHALLENGE</span>
+              <div class="text-center text-2xl my-auto">🥊</div>
+              <span class="text-[10px] text-white/90 font-semibold tabular-nums">▷ 12.4k</span>
+            </div>
+            <div class="aspect-[3/4] rounded-xl bg-gradient-to-br from-[#1b2b27] to-[#141418] border border-[#2A2A32] p-2 flex flex-col justify-between">
+              <span class="text-[9px] font-bold bg-[#34D399]/20 text-[#34D399] px-1.5 py-0.5 rounded w-fit">COMBO</span>
+              <div class="text-center text-2xl my-auto">⚡</div>
+              <span class="text-[10px] text-white/90 font-semibold tabular-nums">▷ 8.9k</span>
+            </div>
+            <div class="aspect-[3/4] rounded-xl bg-gradient-to-br from-[#2d271a] to-[#141418] border border-[#2A2A32] p-2 flex flex-col justify-between">
+              <span class="text-[9px] font-bold bg-[#FBBF24]/20 text-[#FBBF24] px-1.5 py-0.5 rounded w-fit">10S MAX</span>
+              <div class="text-center text-2xl my-auto">🔥</div>
+              <span class="text-[10px] text-white/90 font-semibold tabular-nums">▷ 5.2k</span>
+            </div>
+            <div class="aspect-[3/4] rounded-xl bg-[#18181f] border border-[#2A2A32] p-2 flex flex-col justify-end">
+              <span class="text-[10px] text-white/70 font-semibold tabular-nums">▷ 3.1k</span>
+            </div>
+            <div class="aspect-[3/4] rounded-xl bg-[#18181f] border border-[#2A2A32] p-2 flex flex-col justify-end">
+              <span class="text-[10px] text-white/70 font-semibold tabular-nums">▷ 2.7k</span>
+            </div>
+            <div class="aspect-[3/4] rounded-xl bg-[#18181f] border border-[#2A2A32] p-2 flex flex-col justify-end">
+              <span class="text-[10px] text-white/70 font-semibold tabular-nums">▷ 1.9k</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Tab Bar -->
+        <div class="absolute bottom-0 inset-x-0 h-[66px] bg-[#121216]/95 backdrop-blur-md border-t border-[#22222a] flex items-center justify-around px-3 pb-2">
+          <div class="flex flex-col items-center text-[#6E6E7A]"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+          <div class="flex flex-col items-center text-[#6E6E7A]"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+          <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center font-extrabold text-xs">PLAY</div>
+          <div class="flex flex-col items-center text-[#6E6E7A]"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="flex flex-col items-center text-white"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- SCREEN 2: WORKOUT HISTORY PAGE (运动记录页)             -->
+      <!-- ===================================================== -->
+      <section id="screenHistory" class="screen screen-hidden-right">
+        <!-- Header -->
+        <header class="flex items-center justify-between px-4 py-2.5 shrink-0 border-b border-[#1c1c23] bg-[#0D0D10]/95 backdrop-blur-md z-10">
+          <button id="btnBackToProfile" class="w-8 h-8 rounded-full hover:bg-[#1C1C22] flex items-center justify-center text-white transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <h2 class="text-[15px] font-bold text-white" data-i18n="historyTitle">Workout History</h2>
+          <button id="btnHeaderInfo" class="w-8 h-8 rounded-full hover:bg-[#1C1C22] flex items-center justify-center text-[#8E8E9A] transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+        </header>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-y-auto phone-scroll px-4 pt-3 pb-10 space-y-3.5">
+
+          <!-- SCHEME 4: TOP BANNER FALLBACK (Visible only when Skipped & not dismissed) -->
+          <div id="topBannerFallback" class="hidden rounded-2xl bg-gradient-to-r from-[#2b2212] via-[#211c14] to-[#1C1C22] border border-[#FBBF24]/35 px-3 py-2.5 flex items-start gap-2.5 shadow-lg">
+            <div class="w-6 h-6 rounded-full bg-[#FBBF24]/20 text-[#FBBF24] flex items-center justify-center shrink-0 mt-0.5 text-xs">
+              ⚡
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] leading-snug text-[#F6E6BC]">
+                <span data-i18n="bannerPrefix">Using default profile for calorie estimates.</span>
+                <button id="btnBannerUpdate" class="font-bold text-[#FBBF24] underline underline-offset-2 ml-0.5 hover:text-yellow-300" data-i18n="bannerAction">
+                  Update now →
+                </button>
+              </p>
+            </div>
+            <button id="btnBannerClose" class="text-[#8E8E9A] hover:text-white p-0.5 shrink-0" aria-label="Close banner">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <!-- Empty-state gentle inline card (shown when Empty State + Missing/Skipped) -->
+          <div id="emptyStatePrompt" class="hidden rounded-2xl bg-[#181820] border border-[#2A2A32] p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-[#FBBF24]/15 text-[#FBBF24] flex items-center justify-center text-sm shrink-0">🎯</div>
+              <div>
+                <div class="text-xs font-semibold text-white" data-i18n="emptyPromptTitle">Personalize Calorie Tracking</div>
+                <div class="text-[10px] text-[#8E8E9A]" data-i18n="emptyPromptSub">Set height, weight & age before your first workout.</div>
+              </div>
+            </div>
+            <button id="btnEmptySetNow" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#FBBF24] text-[#0D0D10] text-[10px] font-bold" data-i18n="emptyPromptBtn">Set</button>
+          </div>
+
+          <!-- Check-in & Concentric Rings Card -->
+          <div class="rounded-2xl bg-[#1C1C22] border border-[#2A2A32] p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-white" data-i18n="checkIn">Check-in</span>
+                <span class="w-3.5 h-3.5 rounded-full border border-[#6E6E7A] text-[#8E8E9A] text-[9px] flex items-center justify-center">i</span>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-[#8E8E9A] tabular-nums">
+                <span><span data-i18n="daysTrained">Days Trained</span> <strong id="valDaysTrained" class="text-white ml-0.5">437</strong></span>
+                <span><span data-i18n="dailyStreak">Daily Streak</span> <strong id="valStreak" class="text-white ml-0.5">47</strong></span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-5">
+              <!-- Concentric SVG Rings -->
+              <div class="relative w-[108px] h-[108px] shrink-0">
+                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                  <!-- Tracks -->
+                  <circle cx="60" cy="60" r="50" stroke="#2d2020" stroke-width="9" fill="none" />
+                  <circle cx="60" cy="60" r="37" stroke="#1b2d26" stroke-width="9" fill="none" />
+                  <circle cx="60" cy="60" r="24" stroke="#2d2818" stroke-width="9" fill="none" />
+                  <!-- Active Progress -->
+                  <circle id="ringHits" class="ring-progress" cx="60" cy="60" r="50" stroke="#FF5A36" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                  <circle id="ringDuration" class="ring-progress" cx="60" cy="60" r="37" stroke="#34D399" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="232.48" stroke-dashoffset="232.48" />
+                  <circle id="ringCalories" class="ring-progress" cx="60" cy="60" r="24" stroke="#FBBF24" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="150.80" stroke-dashoffset="150.80" />
+                </svg>
+              </div>
+
+              <!-- Ring Legends -->
+              <div class="flex-1 space-y-2.5 text-xs tabular-nums">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5 text-[#C4C4CE]">
+                    <span class="w-2 h-2 rounded-full bg-[#FF5A36]"></span>
+                    <span data-i18n="metricHits">Hits</span>
+                  </span>
+                  <span id="valRingHits" class="text-white font-semibold">850 <span class="text-[#6E6E7A] font-normal">/ 1000</span></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5 text-[#C4C4CE]">
+                    <span class="w-2 h-2 rounded-full bg-[#34D399]"></span>
+                    <span data-i18n="metricDuration">Duration</span>
+                  </span>
+                  <span id="valRingDuration" class="text-white font-semibold">8 <span class="text-[#6E6E7A] font-normal">/ 10 m</span></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5 text-[#C4C4CE]">
+                    <span class="w-2 h-2 rounded-full bg-[#FBBF24]"></span>
+                    <span data-i18n="metricCalories">Calories</span>
+                  </span>
+                  <span id="valRingCalories" class="text-white font-semibold">40 <span class="text-[#6E6E7A] font-normal">/ 50</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- All-Time Stats Card -->
+          <div class="rounded-2xl bg-gradient-to-br from-[#20263a] via-[#1C1C22] to-[#1C1C22] border border-[#2A2A32] p-4">
+            <div class="flex items-center gap-1.5 mb-2">
+              <span class="text-sm font-bold text-white" data-i18n="allTimeStats">All-Time Stats</span>
+              <span class="w-3.5 h-3.5 rounded-full border border-[#6E6E7A] text-[#8E8E9A] text-[9px] flex items-center justify-center">i</span>
+            </div>
+
+            <div class="mb-3">
+              <div class="flex items-center gap-1.5 text-[11px] text-[#8E8E9A] mb-0.5">
+                <span class="w-2 h-2 rounded-full bg-[#FF5A36]"></span>
+                <span data-i18n="metricHits">Hits</span>
+              </div>
+              <div id="valAllTimeHits" class="text-3xl font-extrabold tracking-tight text-white tabular-nums">2,658,836</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2.5 border-t border-white/10">
+              <div>
+                <div class="flex items-center gap-1.5 text-[11px] text-[#8E8E9A]">
+                  <span class="w-2 h-2 rounded-full bg-[#34D399]"></span>
+                  <span data-i18n="metricDuration">Duration</span>
+                </div>
+                <div id="valAllTimeDuration" class="text-base font-bold text-white tabular-nums mt-0.5">150h 32m</div>
+              </div>
+
+              <div>
+                <div class="flex items-center gap-1.5 text-[11px] text-[#8E8E9A]">
+                  <span class="w-2 h-2 rounded-full bg-[#FBBF24]"></span>
+                  <span data-i18n="metricCalories">Calories</span>
+                </div>
+                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  <span id="valAllTimeCalories" class="text-base font-bold text-white tabular-nums">2,000 kcal</span>
+                  <!-- Dynamic Est. / Accurate Badge -->
+                  <button id="badgeCaloriesStatus" class="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[9px] font-bold bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/35 hover:bg-[#FBBF24]/25 transition-colors">
+                    Est.
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workout Stats Card -->
+          <div class="rounded-2xl bg-[#1C1C22] border border-[#2A2A32] p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-white" data-i18n="workoutStats">Workout Stats</span>
+              </div>
+            </div>
+
+            <!-- Segmented Control: WEEK / DAY -->
+            <div class="grid grid-cols-2 bg-[#0F0F13] p-1 rounded-full border border-[#2A2A32] mb-3">
+              <button id="segWeek" class="py-1.5 rounded-full text-xs font-bold bg-white text-[#0D0D10] transition-all">WEEK</button>
+              <button id="segDay" class="py-1.5 rounded-full text-xs font-semibold text-[#8E8E9A] hover:text-white transition-all">DAY</button>
+            </div>
+
+            <!-- Metric Tabs -->
+            <div class="grid grid-cols-3 gap-1.5 mb-3">
+              <button data-metric="hits" class="metric-tab py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-transparent text-[#8E8E9A] hover:text-white">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#FF5A36]"></span>
+                <span data-i18n="metricHits">Hits</span>
+              </button>
+              <button data-metric="duration" class="metric-tab py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 bg-[#262630] border border-[#363644] text-white">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
+                <span data-i18n="metricDuration">Duration</span>
+              </button>
+              <button data-metric="calories" class="metric-tab py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-transparent text-[#8E8E9A] hover:text-white">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#FBBF24]"></span>
+                <span data-i18n="metricCalories">Calories</span>
+              </button>
+            </div>
+
+            <!-- Daily Average -->
+            <div class="flex items-end justify-between mb-3">
+              <div>
+                <div class="text-[10px] text-[#8E8E9A]" data-i18n="dailyAvg">Daily Average</div>
+                <div id="valDailyAvg" class="text-xl font-bold text-white tabular-nums mt-0.5">3h 15m</div>
+              </div>
+              <span id="valChartHint" class="text-[10px] text-[#6E6E7A] tabular-nums">Mon - Sun</span>
+            </div>
+
+            <!-- Bar Chart -->
+            <div class="relative h-[132px] pt-2 pb-5 flex items-end justify-between gap-2 border-b border-[#2A2A32]">
+              <!-- Avg dashed line -->
+              <div id="chartAvgLine" class="absolute inset-x-0 border-t border-dashed border-[#34D399]/50 pointer-events-none" style="bottom: 62%;"></div>
+              <!-- Bars container populated by JS -->
+              <div id="chartBars" class="w-full h-full flex items-end justify-between gap-2 relative z-10"></div>
+            </div>
+            <div id="chartLabels" class="grid grid-cols-7 text-center text-[9px] text-[#6E6E7A] mt-1.5 tabular-nums">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+          </div>
+
+          <!-- Most Played Card -->
+          <div class="rounded-2xl bg-[#1C1C22] border border-[#2A2A32] p-4">
+            <h3 class="text-sm font-bold text-white mb-3" data-i18n="mostPlayed">Most Played</h3>
+            <div id="mostPlayedList" class="space-y-3"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- SCHEME 2: BOTTOM SHEET MODAL (半屏身体数据引导弹窗)     -->
+      <!-- ===================================================== -->
+      <div id="sheetBackdrop" class="sheet-backdrop"></div>
+
+      <div id="bottomSheet" class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <!-- Drag Handle -->
+        <div class="w-10 h-1 rounded-full bg-[#3f3f4c] mx-auto mb-3"></div>
+
+        <!-- Close × -->
+        <button id="btnSheetClose" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-[#2a2a35] hover:bg-[#353542] text-[#A4A4B2] hover:text-white flex items-center justify-center transition-colors" aria-label="Close">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+
+        <!-- Title & Value Prop -->
+        <div class="pr-8 mb-4">
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FBBF24]/15 text-[#FBBF24] text-[10px] font-bold mb-2">
+            <span>🔥</span>
+            <span data-i18n="sheetTag">Calorie Accuracy</span>
+          </div>
+          <h3 id="sheetTitle" class="text-lg font-extrabold text-white leading-tight" data-i18n="sheetTitle">
+            Get Accurate Calorie Burn
+          </h3>
+          <p class="text-[11px] text-[#9A9AA8] mt-1 leading-relaxed" data-i18n="sheetSubtitle">
+            We'll calibrate your historical & future calorie records based on your real body metrics.
+          </p>
+        </div>
+
+        <!-- Inputs -->
+        <div class="space-y-3.5">
+
+          <!-- Age -->
+          <div class="rounded-2xl bg-[#101015] border border-[#282832] p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-[#C4C4CE]" data-i18n="labelAge">Age</span>
+              <div class="flex items-baseline gap-1 tabular-nums">
+                <span id="dispAge" class="text-lg font-extrabold text-white">28</span>
+                <span class="text-[10px] text-[#8E8E9A]" data-i18n="unitYears">yrs</span>
+              </div>
+            </div>
+            <input id="inputAge" type="range" min="13" max="80" value="28" class="dark-slider" />
+          </div>
+
+          <!-- Height -->
+          <div class="rounded-2xl bg-[#101015] border border-[#282832] p-3">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-[#C4C4CE]" data-i18n="labelHeight">Height</span>
+                <div class="flex bg-[#1C1C24] rounded-md p-0.5 text-[9px] font-bold border border-[#2d2d38]">
+                  <button id="unitCm" class="px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#0D0D10]">cm</button>
+                  <button id="unitFt" class="px-1.5 py-0.5 rounded text-[#8E8E9A]">ft</button>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1 tabular-nums">
+                <span id="dispHeight" class="text-lg font-extrabold text-white">175</span>
+                <span id="dispHeightUnit" class="text-[10px] text-[#8E8E9A]">cm</span>
+              </div>
+            </div>
+            <input id="inputHeight" type="range" min="130" max="220" value="175" class="dark-slider" />
+          </div>
+
+          <!-- Weight -->
+          <div class="rounded-2xl bg-[#101015] border border-[#282832] p-3">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-[#C4C4CE]" data-i18n="labelWeight">Weight</span>
+                <div class="flex bg-[#1C1C24] rounded-md p-0.5 text-[9px] font-bold border border-[#2d2d38]">
+                  <button id="unitKg" class="px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#0D0D10]">kg</button>
+                  <button id="unitLb" class="px-1.5 py-0.5 rounded text-[#8E8E9A]">lb</button>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1 tabular-nums">
+                <span id="dispWeight" class="text-lg font-extrabold text-white">72</span>
+                <span id="dispWeightUnit" class="text-[10px] text-[#8E8E9A]">kg</span>
+              </div>
+            </div>
+            <input id="inputWeight" type="range" min="35" max="150" value="72" class="dark-slider" />
+          </div>
+        </div>
+
+        <!-- CTAs -->
+        <div class="mt-4 space-y-2">
+          <button id="btnSaveMetrics" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#FF5A36] to-[#FBBF24] text-[#0D0D10] text-sm font-extrabold shadow-lg shadow-[#FF5A36]/20 active:scale-[0.98] transition-transform" data-i18n="btnSave">
+            Save & Calibrate
+          </button>
+          <button id="btnSkipMetrics" class="w-full py-2 rounded-xl text-xs font-semibold text-[#8E8E9A] hover:text-white transition-colors" data-i18n="btnSkip">
+            Skip for now
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Home Indicator -->
+    <div class="h-5 flex items-center justify-center bg-[#0D0D10] shrink-0">
+      <div class="w-32 h-1 rounded-full bg-white/30"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      screen: 'profile',         // 'profile' | 'history'
+      userDataState: 'hasData',  // 'hasData' | 'empty'
+      metricsState: 'missing',   // 'missing' | 'skipped' | 'completed'
+      bannerDismissed: false,
+      lang: 'en',                // 'en' | 'zh'
+      timeframe: 'week',         // 'week' | 'day'
+      activeMetric: 'duration',  // 'hits' | 'duration' | 'calories'
+      heightUnit: 'cm',          // 'cm' | 'ft'
+      weightUnit: 'kg',          // 'kg' | 'lb'
+      metrics: {
+        age: 28,
+        heightCm: 175,
+        weightKg: 72
+      },
+      defaultMetrics: {
+        age: 28,
+        heightCm: 170,
+        weightKg: 70
+      },
+      sheetOpen: false,
+      autoPromptTimer: null
+    };
+
+    // =========================================================================
+    // I18N DICTIONARY
+    // =========================================================================
+    const i18n = {
+      en: {
+        connectedStatus: 'Bluetooth Connected',
+        shortcutHistory: 'Workout<br/>History',
+        historyTitle: 'Workout History',
+        bannerPrefix: 'Using default profile for calorie estimates.',
+        bannerAction: 'Update now →',
+        emptyPromptTitle: 'Personalize Calorie Tracking',
+        emptyPromptSub: 'Set height, weight & age before your first workout.',
+        emptyPromptBtn: 'Set',
+        checkIn: 'Check-in',
+        daysTrained: 'Days Trained',
+        dailyStreak: 'Daily Streak',
+        metricHits: 'Hits',
+        metricDuration: 'Duration',
+        metricCalories: 'Calories',
+        allTimeStats: 'All-Time Stats',
+        workoutStats: 'Workout Stats',
+        dailyAvg: 'Daily Average',
+        mostPlayed: 'Most Played',
+        sheetTag: 'Calorie Accuracy',
+        sheetTitle: 'Get Accurate Calorie Burn',
+        sheetSubtitle: "We'll calibrate your historical & future calorie records based on your real body metrics.",
+        labelAge: 'Age',
+        unitYears: 'yrs',
+        labelHeight: 'Height',
+        labelWeight: 'Weight',
+        btnSave: 'Save & Calibrate',
+        btnSkip: 'Skip for now',
+        toastSaved: 'Body metrics saved — calories updated!',
+        toastSkipped: 'Skipped. Using default estimates.',
+        badgeEst: 'Est.',
+        badgeAccurate: '✓ Accurate'
+      },
+      zh: {
+        connectedStatus: '蓝牙已连接',
+        shortcutHistory: '运动<br/>记录',
+        historyTitle: '运动记录',
+        bannerPrefix: '当前使用默认身体数据估算卡路里。',
+        bannerAction: '去完善 →',
+        emptyPromptTitle: '完善身体数据，精准记录消耗',
+        emptyPromptSub: '在首次训练前设置身高、体重和年龄。',
+        emptyPromptBtn: '去设置',
+        checkIn: '打卡进度',
+        daysTrained: '累计训练',
+        dailyStreak: '连续打卡',
+        metricHits: '击打数',
+        metricDuration: '时长',
+        metricCalories: '卡路里',
+        allTimeStats: '历史总计',
+        workoutStats: '运动统计',
+        dailyAvg: '日均数据',
+        mostPlayed: '最常练习',
+        sheetTag: '卡路里校准',
+        sheetTitle: '获取精准卡路里消耗',
+        sheetSubtitle: '我们将根据你的真实身体数据，同步校准历史与未来的卡路里记录。',
+        labelAge: '年龄',
+        unitYears: '岁',
+        labelHeight: '身高',
+        labelWeight: '体重',
+        btnSave: '保存并校准数据',
+        btnSkip: '暂不填写，跳过',
+        toastSaved: '数据已保存 — 卡路里已同步校准！',
+        toastSkipped: '已跳过，当前使用默认数值估算。',
+        badgeEst: '估算',
+        badgeAccurate: '✓ 精准'
+      }
+    };
+
+    const t = (key) => i18n[state.lang][key] || key;
+
+    // =========================================================================
+    // HELPERS: CALORIE CALIBRATION FORMULA
+    // =========================================================================
+    function getCalorieFactor() {
+      const m = state.metricsState === 'completed' ? state.metrics : state.defaultMetrics;
+      const d = state.defaultMetrics;
+      // Simple physiological scaling relative to default profile (170cm / 70kg / 28y)
+      const weightRatio = m.weightKg / d.weightKg;
+      const heightRatio = 1 + ((m.heightCm - d.heightCm) * 0.0025);
+      const ageRatio = 1 - ((m.age - d.age) * 0.003);
+      return Math.max(0.65, Math.min(1.65, weightRatio * heightRatio * ageRatio));
+    }
+
+    function formatHeight(cm) {
+      if (state.heightUnit === 'cm') return { val: Math.round(cm), unit: 'cm' };
+      const totalInches = cm / 2.54;
+      const feet = Math.floor(totalInches / 12);
+      const inches = Math.round(totalInches % 12);
+      return { val: `${feet}'${inches}"`, unit: 'ft' };
+    }
+
+    function formatWeight(kg) {
+      if (state.weightUnit === 'kg') return { val: Math.round(kg), unit: 'kg' };
+      return { val: Math.round(kg * 2.20462), unit: 'lb' };
+    }
+
+    let toastTimer = null;
+    function showToast(text, icon = '✨') {
+      const toast = document.getElementById('phoneToast');
+      document.getElementById('phoneToastText').textContent = text;
+      document.getElementById('phoneToastIcon').textContent = icon;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    // =========================================================================
+    // RENDER FUNCTIONS
+    // =========================================================================
+    function applyLanguage() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.innerHTML = t(key);
+      });
+    }
+
+    function renderRingsAndStats(flashCalories = false) {
+      const isEmpty = state.userDataState === 'empty';
+      const factor = getCalorieFactor();
+
+      // Check-in header
+      document.getElementById('valDaysTrained').textContent = isEmpty ? '0' : '437';
+      document.getElementById('valStreak').textContent = isEmpty ? '0' : '47';
+
+      // Rings
+      const ringHits = document.getElementById('ringHits');
+      const ringDuration = document.getElementById('ringDuration');
+      const ringCalories = document.getElementById('ringCalories');
+
+      const hitsPct = isEmpty ? 0 : 0.85;
+      const durPct = isEmpty ? 0 : 0.80;
+      const ringCalVal = isEmpty ? 0 : Math.round(40 * factor);
+      const calPct = isEmpty ? 0 : Math.min(1, ringCalVal / 50);
+
+      ringHits.style.strokeDashoffset = 314.16 * (1 - hitsPct);
+      ringDuration.style.strokeDashoffset = 232.48 * (1 - durPct);
+      ringCalories.style.strokeDashoffset = 150.80 * (1 - calPct);
+
+      document.getElementById('valRingHits').innerHTML = isEmpty
+        ? `0 <span class="text-[#6E6E7A] font-normal">/ 1000</span>`
+        : `850 <span class="text-[#6E6E7A] font-normal">/ 1000</span>`;
+      document.getElementById('valRingDuration').innerHTML = isEmpty
+        ? `0 <span class="text-[#6E6E7A] font-normal">/ 10 m</span>`
+        : `8 <span class="text-[#6E6E7A] font-normal">/ 10 m</span>`;
+      document.getElementById('valRingCalories').innerHTML = isEmpty
+        ? `0 <span class="text-[#6E6E7A] font-normal">/ 50</span>`
+        : `${ringCalVal} <span class="text-[#6E6E7A] font-normal">/ 50</span>`;
+
+      // All-Time Stats
+      document.getElementById('valAllTimeHits').textContent = isEmpty ? '0' : '2,658,836';
+      document.getElementById('valAllTimeDuration').textContent = isEmpty ? '0m' : '150h 32m';
+
+      const allCalVal = isEmpty ? 0 : Math.round(2000 * factor);
+      const calEl = document.getElementById('valAllTimeCalories');
+      calEl.textContent = `${allCalVal.toLocaleString()} kcal`;
+
+      if (flashCalories && !isEmpty) {
+        calEl.classList.remove('flash-update');
+        void calEl.offsetWidth;
+        calEl.classList.add('flash-update');
+      }
+
+      // Calorie Status Badge
+      const badge = document.getElementById('badgeCaloriesStatus');
+      if (state.metricsState === 'completed') {
+        badge.textContent = t('badgeAccurate');
+        badge.className = 'inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[9px] font-bold bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/35 transition-colors';
+      } else {
+        badge.textContent = t('badgeEst');
+        badge.className = 'inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[9px] font-bold bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/35 hover:bg-[#FBBF24]/25 transition-colors cursor-pointer';
+      }
+
+      // Top Banner Fallback (Scheme 4)
+      const showBanner = state.metricsState === 'skipped' && !state.bannerDismissed && !isEmpty;
+      document.getElementById('topBannerFallback').classList.toggle('hidden', !showBanner);
+
+      // Empty State inline gentle prompt
+      const showEmptyPrompt = isEmpty && state.metricsState !== 'completed';
+      document.getElementById('emptyStatePrompt').classList.toggle('hidden', !showEmptyPrompt);
+    }
+
+    function renderChart() {
+      const isEmpty = state.userDataState === 'empty';
+      const factor = getCalorieFactor();
+      const barsEl = document.getElementById('chartBars');
+      const avgLine = document.getElementById('chartAvgLine');
+      const avgEl = document.getElementById('valDailyAvg');
+      const labelsEl = document.getElementById('chartLabels');
+
+      const labels = state.timeframe === 'week'
+        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : ['0h', '4h', '8h', '12h', '16h', '20h', '24h'];
+
+      labelsEl.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+      document.getElementById('valChartHint').textContent = state.timeframe === 'week' ? 'Mon - Sun' : 'Today';
+
+      const colorMap = {
+        hits: 'from-[#FF5A36] to-[#ff8c69]',
+        duration: 'from-[#34D399] to-[#6ee7b7]',
+        calories: 'from-[#FBBF24] to-[#fde68a]'
+      };
+      const avgColorMap = {
+        hits: 'rgba(255,90,54,0.55)',
+        duration: 'rgba(52,211,153,0.55)',
+        calories: 'rgba(251,191,36,0.55)'
+      };
+
+      const rawData = {
+        week: {
+          hits: [48, 86, 62, 54, 72, 92, 68],
+          duration: [42, 82, 64, 58, 70, 88, 60],
+          calories: [45, 84, 58, 50, 74, 90, 62]
+        },
+        day: {
+          hits: [0, 0, 52, 24, 0, 78, 36],
+          duration: [0, 0, 48, 22, 0, 72, 42],
+          calories: [0, 0, 55, 28, 0, 82, 40]
+        }
+      };
+
+      if (isEmpty) {
+        avgEl.textContent = state.activeMetric === 'hits' ? '0' : state.activeMetric === 'duration' ? '0m' : '0 kcal';
+        avgLine.style.display = 'none';
+        barsEl.innerHTML = labels.map(() => `
+          <div class="flex-1 h-full flex items-end justify-center">
+            <div class="w-4 rounded-t-md bg-[#2A2A32]/60" style="height: 3px;"></div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      avgLine.style.display = 'block';
+      avgLine.style.borderColor = avgColorMap[state.activeMetric];
+
+      if (state.activeMetric === 'hits') {
+        avgEl.textContent = state.timeframe === 'week' ? '360 hits' : '128 hits';
+      } else if (state.activeMetric === 'duration') {
+        avgEl.textContent = state.timeframe === 'week' ? '3h 15m' : '42m';
+      } else {
+        const base = state.timeframe === 'week' ? 320 : 85;
+        avgEl.textContent = `${Math.round(base * factor)} kcal`;
+      }
+
+      const data = rawData[state.timeframe][state.activeMetric];
+      barsEl.innerHTML = data.map(v => `
+        <div class="flex-1 h-full flex items-end justify-center">
+          <div class="chart-bar w-4 sm:w-5 rounded-t-lg bg-gradient-to-t ${colorMap[state.activeMetric]}" style="height: ${v}%; opacity: ${v === 0 ? 0.15 : 0.95};"></div>
+        </div>
+      `).join('');
+    }
+
+    function renderMostPlayed() {
+      const isEmpty = state.userDataState === 'empty';
+      const modes = [
+        { name: 'COMBO', val: isEmpty ? '0m' : '2h 15m', pct: isEmpty ? 0 : 86, color: '#38BDF8' },
+        { name: 'TARGET', val: isEmpty ? '0m' : '1h 42m', pct: isEmpty ? 0 : 68, color: '#34D399' },
+        { name: 'FASTEST TO 100', val: isEmpty ? '0m' : '1h 05m', pct: isEmpty ? 0 : 48, color: '#FBBF24' },
+        { name: '10 SEC MAX', val: isEmpty ? '0m' : '32m', pct: isEmpty ? 0 : 28, color: '#FF5A36' }
+      ];
+      document.getElementById('mostPlayedList').innerHTML = modes.map(m => `
+        <div>
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="font-bold tracking-wide text-[#E4E4EA]">${m.name}</span>
+            <span class="text-[#8E8E9A] tabular-nums">${m.val}</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-[#2A2A32] overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${m.pct}%; background:${m.color};"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderInputs() {
+      document.getElementById('dispAge').textContent = state.metrics.age;
+      document.getElementById('inputAge').value = state.metrics.age;
+
+      const h = formatHeight(state.metrics.heightCm);
+      document.getElementById('dispHeight').textContent = h.val;
+      document.getElementById('dispHeightUnit').textContent = h.unit;
+      document.getElementById('inputHeight').value = state.metrics.heightCm;
+
+      const w = formatWeight(state.metrics.weightKg);
+      document.getElementById('dispWeight').textContent = w.val;
+      document.getElementById('dispWeightUnit').textContent = w.unit;
+      document.getElementById('inputWeight').value = state.metrics.weightKg;
+
+      document.getElementById('unitCm').className = state.heightUnit === 'cm' ? 'px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#0D0D10]' : 'px-1.5 py-0.5 rounded text-[#8E8E9A]';
+      document.getElementById('unitFt').className = state.heightUnit === 'ft' ? 'px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#0D0D10]' : 'px-1.5 py-0.5 rounded text-[#8E8E9A]';
+      document.getElementById('unitKg').className = state.weightUnit === 'kg' ? 'px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#0D0D10]' : 'px-1.5 py-0.5 rounded text-[#8E8E9A]';
+      document.getElementById('unitLb').className = state.weightUnit === 'lb' ? 'px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#0D0D10]' : 'px-1.5 py-0.5 rounded text-[#8E8E9A]';
+    }
+
+    function syncPmPanel() {
+      // Data state buttons
+      const activeCls = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all bg-[#262630] text-white shadow-sm';
+      const idleCls = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white';
+      document.getElementById('ctrlDataHas').className = state.userDataState === 'hasData' ? activeCls : idleCls;
+      document.getElementById('ctrlDataEmpty').className = state.userDataState === 'empty' ? activeCls : idleCls;
+
+      // Metrics buttons
+      document.getElementById('ctrlMetricMissing').className = state.metricsState === 'missing'
+        ? 'py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all bg-[#FF5A36]/20 text-[#FF7A5C] border border-[#FF5A36]/40'
+        : 'py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white';
+      document.getElementById('ctrlMetricSkipped').className = state.metricsState === 'skipped'
+        ? 'py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all bg-[#FBBF24]/20 text-[#FBBF24] border border-[#FBBF24]/40'
+        : 'py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white';
+      document.getElementById('ctrlMetricDone').className = state.metricsState === 'completed'
+        ? 'py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all bg-[#34D399]/20 text-[#34D399] border border-[#34D399]/40'
+        : 'py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition-all text-[#8E8E9A] hover:text-white';
+
+      // Lang buttons
+      document.getElementById('ctrlLangEn').className = state.lang === 'en' ? activeCls : idleCls;
+      document.getElementById('ctrlLangZh').className = state.lang === 'zh' ? activeCls : idleCls;
+
+      // Status readout
+      document.getElementById('statusScreen').textContent = state.screen === 'profile' ? 'Profile (个人主页)' : 'Workout History (运动记录)';
+      if (state.metricsState === 'completed') {
+        document.getElementById('statusMetrics').textContent = `已完善 (${state.metrics.heightCm}cm / ${state.metrics.weightKg}kg / ${state.metrics.age}y)`;
+        document.getElementById('statusMetrics').className = 'text-[#34D399] font-semibold tabular-nums';
+      } else if (state.metricsState === 'skipped') {
+        document.getElementById('statusMetrics').textContent = '已跳过 (使用默认估算)';
+        document.getElementById('statusMetrics').className = 'text-[#FBBF24] font-semibold tabular-nums';
+      } else {
+        document.getElementById('statusMetrics').textContent = '未填写 (待引导)';
+        document.getElementById('statusMetrics').className = 'text-[#FF7A5C] font-semibold tabular-nums';
+      }
+
+      const bannerVisible = state.screen === 'history' && state.metricsState === 'skipped' && !state.bannerDismissed && state.userDataState === 'hasData';
+      document.getElementById('statusBanner').textContent = bannerVisible ? '显示中' : '隐藏';
+      document.getElementById('statusBanner').className = bannerVisible ? 'text-[#FBBF24] font-semibold' : 'text-[#8E8E9A] font-semibold';
+    }
+
+    function renderAll(flashCalories = false) {
+      applyLanguage();
+      renderRingsAndStats(flashCalories);
+      renderChart();
+      renderMostPlayed();
+      renderInputs();
+      syncPmPanel();
+    }
+
+    // =========================================================================
+    // NAVIGATION & BOTTOM SHEET LOGIC
+    // =========================================================================
+    function openSheet() {
+      state.sheetOpen = true;
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('bottomSheet').classList.add('open');
+    }
+
+    function closeSheet() {
+      state.sheetOpen = false;
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      document.getElementById('bottomSheet').classList.remove('open');
+    }
+
+    function goToHistory() {
+      state.screen = 'history';
+      document.getElementById('screenProfile').className = 'screen screen-hidden-left';
+      document.getElementById('screenHistory').className = 'screen screen-active';
+      renderAll();
+
+      clearTimeout(state.autoPromptTimer);
+      // Recommended logic: auto-open Bottom Sheet only when Missing AND user has workout data
+      if (state.metricsState === 'missing' && state.userDataState === 'hasData') {
+        state.autoPromptTimer = setTimeout(() => {
+          if (state.screen === 'history' && state.metricsState === 'missing') {
+            openSheet();
+          }
+        }, 380);
+      }
+    }
+
+    function goToProfile() {
+      clearTimeout(state.autoPromptTimer);
+      closeSheet();
+      state.screen = 'profile';
+      document.getElementById('screenProfile').className = 'screen screen-active';
+      document.getElementById('screenHistory').className = 'screen screen-hidden-right';
+      syncPmPanel();
+    }
+
+    function handleSkipMetrics() {
+      state.metricsState = 'skipped';
+      state.bannerDismissed = false;
+      closeSheet();
+      renderAll();
+      showToast(t('toastSkipped'), 'ℹ️');
+    }
+
+    function handleSaveMetrics() {
+      state.metricsState = 'completed';
+      state.bannerDismissed = true;
+      closeSheet();
+      renderAll(true);
+      showToast(t('toastSaved'), '✓');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    // Phone navigation
+    document.getElementById('btnOpenWorkoutHistory').addEventListener('click', goToHistory);
+    document.getElementById('btnBackToProfile').addEventListener('click', goToProfile);
+
+    // Banner actions
+    document.getElementById('btnBannerUpdate').addEventListener('click', openSheet);
+    document.getElementById('btnBannerClose').addEventListener('click', () => {
+      state.bannerDismissed = true;
+      renderAll();
+    });
+
+    // Empty state & Est badge triggers
+    document.getElementById('btnEmptySetNow').addEventListener('click', openSheet);
+    document.getElementById('badgeCaloriesStatus').addEventListener('click', openSheet);
+    document.getElementById('btnHeaderInfo').addEventListener('click', openSheet);
+
+    // Bottom sheet actions
+    document.getElementById('btnSaveMetrics').addEventListener('click', handleSaveMetrics);
+    document.getElementById('btnSkipMetrics').addEventListener('click', handleSkipMetrics);
+    document.getElementById('btnSheetClose').addEventListener('click', handleSkipMetrics);
+    document.getElementById('sheetBackdrop').addEventListener('click', handleSkipMetrics);
+
+    // Sliders & Unit toggles
+    document.getElementById('inputAge').addEventListener('input', (e) => {
+      state.metrics.age = Number(e.target.value);
+      renderInputs();
+    });
+    document.getElementById('inputHeight').addEventListener('input', (e) => {
+      state.metrics.heightCm = Number(e.target.value);
+      renderInputs();
+    });
+    document.getElementById('inputWeight').addEventListener('input', (e) => {
+      state.metrics.weightKg = Number(e.target.value);
+      renderInputs();
+    });
+    document.getElementById('unitCm').addEventListener('click', () => { state.heightUnit = 'cm'; renderInputs(); });
+    document.getElementById('unitFt').addEventListener('click', () => { state.heightUnit = 'ft'; renderInputs(); });
+    document.getElementById('unitKg').addEventListener('click', () => { state.weightUnit = 'kg'; renderInputs(); });
+    document.getElementById('unitLb').addEventListener('click', () => { state.weightUnit = 'lb'; renderInputs(); });
+
+    // Chart controls
+    document.getElementById('segWeek').addEventListener('click', () => {
+      state.timeframe = 'week';
+      document.getElementById('segWeek').className = 'py-1.5 rounded-full text-xs font-bold bg-white text-[#0D0D10] transition-all';
+      document.getElementById('segDay').className = 'py-1.5 rounded-full text-xs font-semibold text-[#8E8E9A] hover:text-white transition-all';
+      renderChart();
+    });
+    document.getElementById('segDay').addEventListener('click', () => {
+      state.timeframe = 'day';
+      document.getElementById('segDay').className = 'py-1.5 rounded-full text-xs font-bold bg-white text-[#0D0D10] transition-all';
+      document.getElementById('segWeek').className = 'py-1.5 rounded-full text-xs font-semibold text-[#8E8E9A] hover:text-white transition-all';
+      renderChart();
+    });
+    document.querySelectorAll('.metric-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeMetric = btn.dataset.metric;
+        document.querySelectorAll('.metric-tab').forEach(b => {
+          b.className = 'metric-tab py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-transparent text-[#8E8E9A] hover:text-white';
+        });
+        btn.className = 'metric-tab py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 bg-[#262630] border border-[#363644] text-white';
+        renderChart();
+      });
+    });
+
+    // PM Console controls
+    document.getElementById('ctrlDataHas').addEventListener('click', () => {
+      state.userDataState = 'hasData';
+      renderAll();
+    });
+    document.getElementById('ctrlDataEmpty').addEventListener('click', () => {
+      state.userDataState = 'empty';
+      closeSheet();
+      renderAll();
+    });
+    document.getElementById('ctrlMetricMissing').addEventListener('click', () => {
+      state.metricsState = 'missing';
+      state.bannerDismissed = false;
+      renderAll();
+    });
+    document.getElementById('ctrlMetricSkipped').addEventListener('click', () => {
+      state.metricsState = 'skipped';
+      state.bannerDismissed = false;
+      closeSheet();
+      renderAll();
+    });
+    document.getElementById('ctrlMetricDone').addEventListener('click', () => {
+      state.metricsState = 'completed';
+      state.bannerDismissed = true;
+      closeSheet();
+      renderAll(true);
+    });
+    document.getElementById('ctrlLangEn').addEventListener('click', () => {
+      state.lang = 'en';
+      renderAll();
+    });
+    document.getElementById('ctrlLangZh').addEventListener('click', () => {
+      state.lang = 'zh';
+      renderAll();
+    });
+    document.getElementById('ctrlGoHistory').addEventListener('click', goToHistory);
+    document.getElementById('ctrlResetFlow').addEventListener('click', () => {
+      state.metricsState = 'missing';
+      state.bannerDismissed = false;
+      state.userDataState = 'hasData';
+      goToProfile();
+      renderAll();
+      showToast('已重置：请点击 Workout History', '↺');
+    });
+    document.getElementById('ctrlOpenSheet').addEventListener('click', () => {
+      if (state.screen !== 'history') goToHistory();
+      setTimeout(openSheet, 180);
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
