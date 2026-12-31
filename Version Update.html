@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APP 版本更新提醒 - 交互原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #09090B;
+      background-image: radial-gradient(circle at 20% 20%, rgba(52, 199, 89, 0.06), transparent 40%),
+                        radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.06), transparent 40%);
+      color: #F4F4F5;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Phone Frame Styling */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      height: 812px;
+      background-color: #111113;
+      border-radius: 48px;
+      border: 10px solid #27272A;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    @media (max-width: 440px) {
+      .phone-frame {
+        border-radius: 36px;
+        border-width: 6px;
+        height: 760px;
+      }
+    }
+
+    /* Dynamic Island */
+    .dynamic-island {
+      width: 112px;
+      height: 30px;
+      background: #000;
+      border-radius: 20px;
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+    }
+    .dynamic-island::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1a1a2e;
+      border: 1px solid #2a2a40;
+    }
+
+    /* Screen Transitions */
+    .app-screen {
+      position: absolute;
+      inset: 0;
+      background-color: #111113;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.28s ease;
+      overflow: hidden;
+    }
+    .screen-center {
+      transform: translateX(0);
+      z-index: 10;
+      opacity: 1;
+    }
+    .screen-left {
+      transform: translateX(-28%);
+      z-index: 5;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .screen-right {
+      transform: translateX(100%);
+      z-index: 20;
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar inside Phone */
+    .phone-scroll::-webkit-scrollbar {
+      width: 0px;
+      height: 0px;
+    }
+
+    /* App Card & Theme Tokens */
+    .app-card {
+      background-color: #1C1C1F;
+    }
+    .skills-gradient {
+      background: linear-gradient(135deg, #272320 0%, #1C1C28 50%, #1B2235 100%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Red Dot Pulse */
+    .red-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #FF3B30;
+      border-radius: 9999px;
+      box-shadow: 0 0 0 2px #111113;
+    }
+    .red-dot-card {
+      width: 8px;
+      height: 8px;
+      background-color: #FF3B30;
+      border-radius: 9999px;
+    }
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.85; }
+    }
+    .dot-pulse {
+      animation: softPulse 2s infinite ease-in-out;
+    }
+
+    /* Modal Backdrop & Animation */
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      transition: opacity 0.25s ease;
+    }
+    @keyframes slideUpModal {
+      from { transform: translateY(24px) scale(0.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-animate {
+      animation: slideUpModal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes bannerSlideIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .banner-animate {
+      animation: bannerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Active mode button */
+    .mode-btn.active {
+      background-color: #27272A;
+      border-color: #34C759;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(52, 199, 89, 0.35);
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row items-center justify-center gap-8 p-4 sm:p-8 lg:p-10">
+
+  <!-- ==================== MOBILE PHONE PROTOTYPE ==================== -->
+  <div class="phone-frame" id="phoneFrame">
+    <!-- Dynamic Island -->
+    <div class="dynamic-island"></div>
+
+    <!-- iOS Status Bar -->
+    <div class="absolute top-0 left-0 right-0 h-12 px-7 flex items-center justify-between text-[13px] font-semibold text-white z-50 pointer-events-none select-none">
+      <span>9:41</span>
+      <div class="flex items-center gap-1.5">
+        <!-- Signal -->
+        <svg class="w-4 h-3" viewBox="0 0 16 12" fill="currentColor">
+          <rect x="0" y="8" width="2.5" height="4" rx="0.8"/>
+          <rect x="4.5" y="5.5" width="2.5" height="6.5" rx="0.8"/>
+          <rect x="9" y="3" width="2.5" height="9" rx="0.8"/>
+          <rect x="13.5" y="0" width="2.5" height="12" rx="0.8"/>
+        </svg>
+        <!-- Wifi -->
+        <svg class="w-4 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10.1l1.4 1.4C5.3 9.3 8.5 8 12 8s6.7 1.3 9.1 3.5l1.4-1.4C19.8 7.5 16.1 6 12 6s-7.8 1.5-10.5 4.1z"/>
+        </svg>
+        <!-- Battery -->
+        <div class="w-6 h-3 rounded-[4px] border border-white/40 p-[1.5px] flex items-center relative">
+          <div class="h-full w-4/5 bg-white rounded-[2px]"></div>
+          <div class="w-[1.5px] h-1.5 bg-white/40 rounded-r-sm absolute -right-[3px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SCREEN 1: PROFILE (我的) ========== -->
+    <section id="screen-profile" class="app-screen screen-center pt-12">
+      <!-- Top Bar -->
+      <div class="px-5 py-2.5 flex items-center justify-end gap-4">
+        <!-- Message Icon with Badge 4 -->
+        <button class="relative p-1.5 text-white hover:opacity-80 transition active:scale-95" onclick="showToast('暂无新消息演示')">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+          <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF3B30] text-[10px] font-bold text-white flex items-center justify-center border border-[#111113]">4</span>
+        </button>
+
+        <!-- Settings Hexagon Icon with Red Dot -->
+        <button id="btn-go-settings" class="relative p-1.5 text-white hover:opacity-80 transition active:scale-95" onclick="navigateTo('settings')" aria-label="Settings">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7.5 4.33v8.66L12 20.32l-7.5-4.33V7.33L12 3z"/>
+            <circle cx="12" cy="11.66" r="2.8" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+          <!-- Outer Red Dot (Controlled by JS) -->
+          <span id="dot-settings-icon" class="red-dot dot-pulse absolute top-1 right-1 hidden"></span>
+        </button>
+      </div>
+
+      <!-- Scrollable Profile Body -->
+      <div class="flex-1 overflow-y-auto phone-scroll px-5 pb-24">
+        <!-- Profile Header -->
+        <div class="flex items-center gap-4 mt-2">
+          <!-- Avatar with Green Check -->
+          <div class="relative flex-shrink-0">
+            <img src="https://placehold.co/120x120/2D2A26/E5E5E5?text=Gary"
+                 onerror="this.src='https://placehold.co/120x120/2D2A26/E5E5E5?text=G'"
+                 alt="Avatar"
+                 class="w-[78px] h-[78px] rounded-full object-cover border-2 border-white/15">
+            <span class="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-[#34C759] border-2 border-[#111113] flex items-center justify-center">
+              <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </span>
+          </div>
+
+          <!-- Name & Stats -->
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 class="text-[17px] font-bold text-white truncate max-w-[140px]">Gary Superman Ga...</h1>
+              <span class="px-1.5 py-0.5 rounded bg-[#F5C451] text-[#111113] text-[10px] font-extrabold leading-none">Lv.1</span>
+              <span class="text-[12px] text-zinc-400">🇺🇸 USA</span>
+            </div>
+            <div class="flex items-center gap-5 mt-3">
+              <div>
+                <div class="text-[15px] font-bold text-white leading-tight">7569</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Likes</div>
+              </div>
+              <div>
+                <div class="text-[15px] font-bold text-white leading-tight">7569</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Saves</div>
+              </div>
+              <div>
+                <div class="text-[15px] font-bold text-white leading-tight">7569</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Comments</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit Profile Button -->
+        <button class="w-full mt-5 py-2.5 rounded-full app-card text-[14px] font-medium text-white flex items-center justify-center gap-2 hover:bg-[#27272B] transition active:scale-[0.98]" onclick="showToast('演示原型：点击右上角设置图标体验更新流程')">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+          </svg>
+          Edit Profile
+        </button>
+
+        <!-- Bio -->
+        <div class="mt-4 text-[13px] leading-relaxed text-zinc-300">
+          The best boxing reflex ball player in the USA. And a super daddy who has three boys. The best boxing reflex ball playe...
+          <span class="text-[#7CFC00] font-medium cursor-pointer ml-1">more</span>
+        </div>
+        <div class="mt-2 flex items-center gap-1.5 text-[12px] text-white/90 font-medium">
+          <svg class="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+          </svg>
+          <span class="truncate">https://youtu.be/9lkxOK92Xvs?si=kETPh...</span>
+          <span class="text-white flex-shrink-0 font-semibold">and 4 more</span>
+        </div>
+
+        <!-- My Skills Gradient Card -->
+        <div class="mt-5 p-4 rounded-2xl skills-gradient flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2 text-white font-semibold text-[15px]">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+              My Skills
+            </div>
+            <div class="text-[12px] text-zinc-300 mt-2">
+              Practiced · <span class="text-white font-medium">75</span>
+              <span class="mx-2 text-zinc-500">|</span>
+              Created · <span class="text-white font-medium">75</span>
+            </div>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 4 Quick Action Buttons -->
+        <div class="grid grid-cols-4 gap-2.5 mt-4">
+          <button class="app-card rounded-2xl py-3.5 px-1.5 flex flex-col items-center justify-center gap-2 hover:bg-[#27272B] transition">
+            <svg class="w-5 h-5 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+            </svg>
+            <span class="text-[10px] text-zinc-300 text-center leading-tight">Workout<br>History</span>
+          </button>
+          <button class="app-card rounded-2xl py-3.5 px-1.5 flex flex-col items-center justify-center gap-2 hover:bg-[#27272B] transition">
+            <svg class="w-5 h-5 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/>
+              <path stroke-linecap="round" d="M12 8v8m-4-4h8"/>
+            </svg>
+            <span class="text-[10px] text-zinc-300 text-center leading-tight">Add HitBuddy</span>
+          </button>
+          <button class="app-card rounded-2xl py-3.5 px-1.5 flex flex-col items-center justify-center gap-2 hover:bg-[#27272B] transition">
+            <svg class="w-5 h-5 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+            </svg>
+            <span class="text-[10px] text-zinc-300 text-center leading-tight">My Points</span>
+          </button>
+          <button class="app-card rounded-2xl py-3.5 px-1.5 flex flex-col items-center justify-center gap-2 hover:bg-[#27272B] transition">
+            <svg class="w-5 h-5 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span class="text-[10px] text-zinc-300 text-center leading-tight">Online Shop</span>
+          </button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="grid grid-cols-4 mt-5 border-b border-white/10">
+          <button class="py-2.5 flex justify-center text-zinc-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+            </svg>
+          </button>
+          <button class="py-2.5 flex justify-center text-zinc-500">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M5 3h14a1 1 0 011 1v17l-8-4-8 4V4a1 1 0 011-1z"/>
+            </svg>
+          </button>
+          <button class="py-2.5 flex justify-center text-zinc-500">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </button>
+          <button class="py-2.5 flex justify-center text-white border-b-2 border-white">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 10v2h2v-2H8zm3-6v8h2V9h-2zm3 3v5h2v-5h-2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Thumbnail Grid -->
+        <div class="grid grid-cols-3 gap-1.5 mt-2">
+          <div class="aspect-[3/4] rounded-md bg-gradient-to-br from-sky-900 to-zinc-800 relative overflow-hidden p-2 flex flex-col justify-between">
+            <span class="self-start text-[9px] font-bold bg-black/50 text-amber-300 px-1.5 py-0.5 rounded">#689</span>
+            <div class="text-[10px] font-extrabold text-lime-300 leading-tight uppercase">School<br>Challenge</div>
+          </div>
+          <div class="aspect-[3/4] rounded-md bg-gradient-to-br from-stone-700 to-stone-900 relative overflow-hidden p-2 flex flex-col justify-between">
+            <span class="self-start text-[9px] font-semibold bg-black/50 text-white px-1.5 py-0.5 rounded">All #266</span>
+            <div class="text-[10px] font-medium text-zinc-200">Reflex Ball</div>
+          </div>
+          <div class="aspect-[3/4] rounded-md bg-gradient-to-br from-zinc-700 to-zinc-900 relative overflow-hidden p-2 flex flex-col justify-between">
+            <span class="self-start text-[9px] font-semibold bg-black/50 text-white px-1.5 py-0.5 rounded">Week #266</span>
+            <div class="text-[10px] font-medium text-zinc-200">Speed Drill</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weak Update Floating Banner (inside Profile Screen) -->
+      <div id="weak-update-banner" class="hidden absolute bottom-[78px] left-3 right-3 z-30 banner-animate">
+        <div class="bg-[#232329]/95 backdrop-blur-md border border-white/10 rounded-2xl p-3 shadow-2xl flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#34C759]/15 border border-[#34C759]/30 flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5 text-[#34C759]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-semibold text-white flex items-center gap-1.5">
+              发现新版本 <span class="text-[#34C759] text-[12px]">v1.6.4</span>
+            </div>
+            <div class="text-[11px] text-zinc-400 truncate">优化训练数据记录与视频播放体验</div>
+          </div>
+          <button onclick="openChangelogModal()" class="px-3 py-1.5 rounded-full bg-[#34C759] text-[#09090B] text-[12px] font-bold hover:brightness-110 transition active:scale-95 flex-shrink-0">
+            Update
+          </button>
+          <button onclick="dismissWeakBanner()" class="p-1 text-zinc-400 hover:text-white transition" aria-label="Close">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="absolute bottom-0 left-0 right-0 h-[72px] bg-[#161618]/95 backdrop-blur-md border-t border-white/5 px-6 pb-3 flex items-center justify-between z-20">
+        <button class="text-zinc-400 hover:text-white p-1">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/>
+          </svg>
+        </button>
+        <button class="text-zinc-400 hover:text-white p-1 relative">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          <span class="absolute -top-1 -right-2.5 px-1.5 py-[1px] rounded-full bg-[#7CFC00] text-[#09090B] text-[9px] font-extrabold">New</span>
+        </button>
+        <button class="w-11 h-11 rounded-full border-2 border-white/80 flex items-center justify-center text-[10px] font-bold tracking-wider text-white">
+          PLAY
+        </button>
+        <button class="text-zinc-400 hover:text-white p-1">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 10v2h2v-2H8zm3-6v8h2V9h-2zm3 3v5h2v-5h-2z"/>
+          </svg>
+        </button>
+        <button class="text-white p-1">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/>
+          </svg>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ========== SCREEN 2: SETTINGS ========== -->
+    <section id="screen-settings" class="app-screen screen-right pt-12">
+      <!-- Header -->
+      <div class="px-4 py-3 flex items-center justify-between border-b border-white/5">
+        <button onclick="navigateTo('profile')" class="p-1.5 text-white hover:opacity-75 transition active:scale-95">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h2 class="text-[17px] font-semibold text-white">Settings</h2>
+        <div class="w-9"></div>
+      </div>
+
+      <!-- Grouped Settings Cards -->
+      <div class="flex-1 overflow-y-auto phone-scroll px-4 py-4 space-y-4 pb-10">
+        <!-- Group 1 -->
+        <div class="app-card rounded-2xl overflow-hidden">
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.5L7 21l5-3 5 3-1.5-8.5"/></svg>
+              Achievements
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- Group 2 -->
+        <div class="app-card rounded-2xl overflow-hidden divide-y divide-white/5">
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              Clear Cache
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              Notification
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 17L8 7l4 10M5.5 14h5M15 17l2.5-7L20 17m-4-2h3"/></svg>
+              Text Size
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></svg>
+              Language
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- Group 3 -->
+        <div class="app-card rounded-2xl overflow-hidden divide-y divide-white/5">
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M5.6 5.6l12.8 12.8"/></svg>
+              Blocked Users
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              Feedback
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              Contact Us
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <!-- About Row (WITH UPDATE INDICATOR) -->
+          <button id="btn-go-about" onclick="navigateTo('about')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.06] transition active:bg-white/10">
+            <span class="flex items-center gap-3 text-[15px] text-white font-medium">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              About
+            </span>
+            <div class="flex items-center gap-2">
+              <!-- Update Badge / Red Dot (Controlled by JS) -->
+              <span id="badge-about-row" class="hidden px-2 py-0.5 rounded-full bg-[#FF3B30]/15 text-[#FF3B30] text-[11px] font-semibold">Update</span>
+              <span id="dot-about-row" class="hidden red-dot-card dot-pulse"></span>
+              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </div>
+          </button>
+        </div>
+
+        <!-- Group 4 -->
+        <div class="app-card rounded-2xl overflow-hidden divide-y divide-white/5">
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>
+              Reset Password
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+              Cancel Account
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="flex items-center gap-3 text-[15px] text-white">
+              <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+              Sharing & Content
+            </span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- Log Out -->
+        <button class="w-full app-card rounded-2xl py-3.5 flex items-center justify-center gap-2 text-[15px] font-medium text-white hover:bg-[#27272B] transition">
+          <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          Log Out
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 3: ABOUT ========== -->
+    <section id="screen-about" class="app-screen screen-right pt-12">
+      <!-- Header -->
+      <div class="px-4 py-3 flex items-center justify-between border-b border-white/5">
+        <button onclick="navigateTo('settings')" class="p-1.5 text-white hover:opacity-75 transition active:scale-95">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h2 class="text-[17px] font-semibold text-white">About</h2>
+        <div class="w-9"></div>
+      </div>
+
+      <!-- About List Card -->
+      <div class="px-4 pt-5">
+        <div class="app-card rounded-2xl overflow-hidden divide-y divide-white/5">
+          <!-- Row 1: Terms -->
+          <button onclick="showToast('演示：隐私政策与服务条款')" class="w-full px-4 py-4 flex items-center justify-between hover:bg-white/[0.03] transition">
+            <span class="text-[15px] text-white">Terms of Service & Privacy Policy</span>
+            <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <!-- Row 2: Check for Updates -->
+          <button id="btn-check-updates" onclick="handleCheckForUpdates()" class="w-full px-4 py-4 flex items-center justify-between hover:bg-white/[0.06] transition active:bg-white/10">
+            <span class="text-[15px] text-white font-medium">Check for Updates</span>
+            <div class="flex items-center gap-2">
+              <span id="pill-new-version" class="hidden px-2 py-0.5 rounded-full bg-[#FF3B30] text-white text-[11px] font-bold tracking-tight">New v1.6.4</span>
+              <span id="dot-check-updates" class="hidden red-dot-card"></span>
+              <svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </div>
+          </button>
+
+          <!-- Row 3: Version (Read-only) -->
+          <div class="w-full px-4 py-4 flex items-center justify-between">
+            <span class="text-[15px] text-white">Version</span>
+            <span id="text-current-version" class="text-[15px] text-zinc-400 font-medium">1.6.3</span>
+          </div>
+        </div>
+
+        <p class="mt-4 px-2 text-[12px] text-zinc-500 leading-relaxed">
+          <span class="text-zinc-400 font-medium">产品逻辑说明：</span>进入 About 页后，外层「设置」图标上的红点会自动消除（避免强迫症打扰），但当前页仍保留 <span class="text-zinc-300">New v1.6.4</span> 提示，直至用户完成更新。Version 行改为纯只读展示。
+        </p>
+      </div>
+    </section>
+
+    <!-- ========== UPDATE CHANGELOG MODAL (Weak Update / Check Updates) ========== -->
+    <div id="modal-changelog" class="hidden absolute inset-0 z-40 modal-backdrop flex items-center justify-center p-6" onclick="if(event.target===this) closeChangelogModal()">
+      <div class="w-full bg-[#1C1C22] border border-white/10 rounded-3xl p-6 shadow-2xl modal-animate">
+        <div class="flex items-center justify-between mb-4">
+          <div class="w-12 h-12 rounded-2xl bg-[#34C759]/15 border border-[#34C759]/30 flex items-center justify-center">
+            <svg class="w-6 h-6 text-[#34C759]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-[#34C759]/15 text-[#34C759] text-[11px] font-bold">v1.6.4 Available</span>
+        </div>
+
+        <h3 class="text-[19px] font-bold text-white">New Version v1.6.4</h3>
+        <p class="text-[13px] text-zinc-400 mt-1">为了给您带来更好的拳击训练体验，我们优化了以下内容：</p>
+
+        <ul class="mt-4 space-y-2.5 text-[13px] text-zinc-200">
+          <li class="flex items-start gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#34C759] mt-1.5 flex-shrink-0"></span>
+            <span>Bug fixes & improved workout tracking accuracy（修复已知问题，提升训练数据准确度）</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#34C759] mt-1.5 flex-shrink-0"></span>
+            <span>Smoother video playback in Challenges（挑战赛视频播放更流畅）</span>
+          </li>
+        </ul>
+
+        <div class="mt-6 flex flex-col gap-2.5">
+          <button onclick="simulateJumpToStore()" class="w-full py-3 rounded-full bg-[#34C759] text-[#09090B] text-[14px] font-bold hover:brightness-110 transition active:scale-[0.98]">
+            Update Now
+          </button>
+          <button onclick="closeChangelogModal()" class="w-full py-2.5 rounded-full bg-white/5 text-zinc-300 text-[14px] font-medium hover:bg-white/10 transition active:scale-[0.98]">
+            Later
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== FORCE UPDATE BLOCKING MODAL ========== -->
+    <div id="modal-force-update" class="hidden absolute inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-6">
+      <div class="w-full bg-[#1C1C22] border border-[#FF3B30]/40 rounded-3xl p-6 shadow-2xl modal-animate">
+        <div class="w-12 h-12 rounded-2xl bg-[#FF3B30]/15 border border-[#FF3B30]/30 flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-[#FF3B30]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+        </div>
+        <h3 class="text-[19px] font-bold text-white">Critical Update Required</h3>
+        <p class="text-[13px] text-zinc-400 mt-1.5 leading-relaxed">
+          当前版本 (v1.6.3) 存在重要兼容性更新，请升级至最新版本 <span class="text-white font-semibold">v1.6.4</span> 后继续使用。
+        </p>
+        <div class="mt-4 p-3 rounded-xl bg-black/30 text-[12px] text-zinc-300 border border-white/5">
+          • 修复核心接口异常与训练计时崩溃问题<br>
+          • 此弹窗为强阻断模式，不可点击空白处关闭
+        </div>
+        <button onclick="simulateJumpToStore(true)" class="w-full mt-6 py-3 rounded-full bg-[#FF3B30] text-white text-[14px] font-bold hover:brightness-110 transition active:scale-[0.98]">
+          Update Now
+        </button>
+      </div>
+    </div>
+
+    <!-- ========== TOAST INSIDE PHONE ========== -->
+    <div id="phone-toast" class="pointer-events-none opacity-0 transition-all duration-250 absolute top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-zinc-800/95 border border-white/15 text-white text-[12px] font-medium shadow-xl whitespace-nowrap">
+      Toast Message
+    </div>
+
+    <!-- iOS Home Indicator -->
+    <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1 bg-white/80 rounded-full z-50 pointer-events-none"></div>
+  </div>
+
+  <!-- ==================== PM CONTROL PANEL (CHINESE UI) ==================== -->
+  <aside class="w-full max-w-[390px] lg:w-[340px] bg-[#141417]/90 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <span class="inline-block px-2 py-0.5 rounded bg-[#34C759]/15 text-[#34C759] text-[10px] font-bold uppercase tracking-wider mb-1.5">PM Prototype Panel</span>
+        <h2 class="text-[18px] font-bold text-white">版本更新提醒控制台</h2>
+      </div>
+    </div>
+    <p class="text-[12px] text-zinc-400 mt-1.5 leading-relaxed">
+      切换下方更新级别，体验不同触达强度与逐级红点消除逻辑。点击手机右上角 <span class="text-white">设置图标</span> 逐级进入查看。
+    </p>
+
+    <!-- Mode Switcher -->
+    <div class="mt-5">
+      <div class="text-[12px] font-semibold text-zinc-300 mb-2.5">1. 选择更新提醒模式</div>
+      <div class="space-y-2">
+        <button id="mode-none" onclick="setMode('none')" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-white/10 bg-[#1C1C20] hover:bg-[#242429] transition flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-semibold text-white">无更新 (v1.6.3 最新)</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">无任何红点或弹窗提示</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span>
+        </button>
+
+        <button id="mode-silent" onclick="setMode('silent')" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-white/10 bg-[#1C1C20] hover:bg-[#242429] transition flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-semibold text-white">静默提醒 (仅逐级红点)</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">设置图标 → About → Check for Updates</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#FF3B30]"></span>
+        </button>
+
+        <button id="mode-weak" onclick="setMode('weak')" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-white/10 bg-[#1C1C20] hover:bg-[#242429] transition flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-semibold text-white">弱提醒 (红点 + 轻量提示条)</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">推荐：首页底部轻提示 + 点击看更新日志</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#34C759]"></span>
+        </button>
+
+        <button id="mode-force" onclick="setMode('force')" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-white/10 bg-[#1C1C20] hover:bg-[#242429] transition flex items-center justify-between">
+          <div>
+            <div class="text-[13px] font-semibold text-white">强提醒 (阻断式弹窗)</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">兜底：不可关闭，必须跳转更新</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="mt-5 pt-5 border-t border-white/10 space-y-2.5">
+      <div class="text-[12px] font-semibold text-zinc-300">2. 快捷测试操作</div>
+      <button onclick="resetReadState()" class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-medium text-white transition active:scale-[0.98]">
+        重置已读状态（恢复外层红点/弱提示）
+      </button>
+      <button onclick="simulateUpdateComplete()" class="w-full py-2.5 px-3 rounded-xl bg-[#34C759]/15 hover:bg-[#34C759]/25 border border-[#34C759]/30 text-[13px] font-semibold text-[#34C759] transition active:scale-[0.98]">
+        模拟跳转商店更新完成 (→ v1.6.4)
+      </button>
+    </div>
+
+    <!-- Status Readout -->
+    <div class="mt-5 p-3.5 rounded-2xl bg-black/40 border border-white/5 text-[12px] space-y-2">
+      <div class="flex justify-between">
+        <span class="text-zinc-400">当前 APP 版本</span>
+        <span id="status-app-version" class="font-mono font-semibold text-white">v1.6.3</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-zinc-400">商店最新版本</span>
+        <span id="status-store-version" class="font-mono font-semibold text-[#34C759]">v1.6.4</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-zinc-400">外层红点（设置图标）</span>
+        <span id="status-outer-dot" class="font-semibold text-[#FF3B30]">显示中</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-zinc-400">当前所在页面</span>
+        <span id="status-current-screen" class="font-semibold text-white">我的 (Profile)</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== INTERACTIVE LOGIC ==================== -->
+  <script>
+    // Prototype State
+    const state = {
+      mode: 'silent',           // 'none' | 'silent' | 'weak' | 'force'
+      currentVersion: '1.6.3',
+      targetVersion: '1.6.4',
+      screen: 'profile',        // 'profile' | 'settings' | 'about'
+      hasViewedAbout: false,    // Auto-clears outer red dot once user visits About
+      weakBannerDismissed: false,
+      isUpdated: false
+    };
+
+    const screenOrder = { profile: 0, settings: 1, about: 2 };
+    let toastTimer = null;
+
+    // Show toast notification inside the phone frame
+    function showToast(msg) {
+      const el = document.getElementById('phone-toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    // Screen Navigation with smooth slide transitions
+    function navigateTo(target) {
+      if (state.mode === 'force' && !state.isUpdated) return;
+
+      const prevOrder = screenOrder[state.screen];
+      const nextOrder = screenOrder[target];
+      state.screen = target;
+
+      const screens = {
+        profile: document.getElementById('screen-profile'),
+        settings: document.getElementById('screen-settings'),
+        about: document.getElementById('screen-about')
+      };
+
+      Object.keys(screens).forEach(key => {
+        const el = screens[key];
+        el.classList.remove('screen-left', 'screen-center', 'screen-right');
+        const order = screenOrder[key];
+        if (order < nextOrder) el.classList.add('screen-left');
+        else if (order === nextOrder) el.classList.add('screen-center');
+        else el.classList.add('screen-right');
+      });
+
+      // Product Logic: Visiting About clears the outer red dot on Settings icon
+      if (target === 'about' && hasUpdateAvailable()) {
+        if (!state.hasViewedAbout) {
+          state.hasViewedAbout = true;
+          showToast('已浏览更新页，外层设置红点将自动消除');
+        }
+      }
+
+      renderUI();
+    }
+
+    function hasUpdateAvailable() {
+      return !state.isUpdated && state.mode !== 'none';
+    }
+
+    // Mode Switcher from PM Control Panel
+    function setMode(mode) {
+      state.mode = mode;
+      state.isUpdated = false;
+      state.currentVersion = '1.6.3';
+      state.targetVersion = mode === 'none' ? '1.6.3' : '1.6.4';
+      state.hasViewedAbout = false;
+      state.weakBannerDismissed = false;
+
+      if (mode === 'force') {
+        navigateTo('profile');
+      }
+      renderUI();
+    }
+
+    function resetReadState() {
+      if (state.isUpdated) {
+        state.isUpdated = false;
+        state.currentVersion = '1.6.3';
+        if (state.mode === 'none') state.mode = 'silent';
+        state.targetVersion = '1.6.4';
+      }
+      state.hasViewedAbout = false;
+      state.weakBannerDismissed = false;
+      navigateTo('profile');
+      renderUI();
+      showToast('已重置已读状态与红点');
+    }
+
+    function simulateUpdateComplete() {
+      state.isUpdated = true;
+      state.currentVersion = '1.6.4';
+      state.targetVersion = '1.6.4';
+      state.hasViewedAbout = true;
+      state.weakBannerDismissed = true;
+      closeChangelogModal();
+      document.getElementById('modal-force-update').classList.add('hidden');
+      renderUI();
+      showToast('已模拟升级至最新版本 v1.6.4 🎉');
+    }
+
+    // Weak Banner & Changelog Modal handlers
+    function dismissWeakBanner() {
+      state.weakBannerDismissed = true;
+      renderUI();
+    }
+
+    function openChangelogModal() {
+      document.getElementById('modal-changelog').classList.remove('hidden');
+    }
+
+    function closeChangelogModal() {
+      document.getElementById('modal-changelog').classList.add('hidden');
+    }
+
+    function handleCheckForUpdates() {
+      if (hasUpdateAvailable()) {
+        openChangelogModal();
+      } else {
+        showToast(`You're up to date (v${state.currentVersion})`);
+      }
+    }
+
+    function simulateJumpToStore(isForce = false) {
+      closeChangelogModal();
+      showToast('正在跳转 App Store 更新页面...');
+      if (isForce) {
+        setTimeout(() => {
+          simulateUpdateComplete();
+        }, 1200);
+      }
+    }
+
+    // Master UI Renderer
+    function renderUI() {
+      const updateAvail = hasUpdateAvailable();
+
+      // 1. PM Mode buttons highlight
+      ['none', 'silent', 'weak', 'force'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        btn.classList.toggle('active', state.mode === m && !state.isUpdated);
+      });
+
+      // 2. Outer Red Dot (Settings Icon on Profile)
+      const showOuterDot = updateAvail && !state.hasViewedAbout && state.mode !== 'force';
+      document.getElementById('dot-settings-icon').classList.toggle('hidden', !showOuterDot);
+
+      // 3. Settings Screen -> About Row indicator
+      document.getElementById('badge-about-row').classList.toggle('hidden', !(updateAvail && !state.hasViewedAbout));
+      document.getElementById('dot-about-row').classList.toggle('hidden', !(updateAvail && !state.hasViewedAbout));
+
+      // 4. About Screen -> Check for Updates & Version row
+      document.getElementById('pill-new-version').classList.toggle('hidden', !updateAvail);
+      document.getElementById('dot-check-updates').classList.toggle('hidden', !updateAvail);
+      document.getElementById('text-current-version').textContent = state.currentVersion;
+
+      // 5. Weak Update Banner (on Profile screen)
+      const showWeakBanner = updateAvail && state.mode === 'weak' && !state.weakBannerDismissed && state.screen === 'profile';
+      document.getElementById('weak-update-banner').classList.toggle('hidden', !showWeakBanner);
+
+      // 6. Force Update Blocking Modal
+      const showForceModal = updateAvail && state.mode === 'force';
+      document.getElementById('modal-force-update').classList.toggle('hidden', !showForceModal);
+
+      // 7. PM Control Panel Status Readout
+      document.getElementById('status-app-version').textContent = `v${state.currentVersion}`;
+      document.getElementById('status-store-version').textContent = `v${state.targetVersion}`;
+      const outerDotEl = document.getElementById('status-outer-dot');
+      if (!updateAvail) {
+        outerDotEl.textContent = '无更新';
+        outerDotEl.className = 'font-semibold text-zinc-400';
+      } else if (showOuterDot) {
+        outerDotEl.textContent = '显示中';
+        outerDotEl.className = 'font-semibold text-[#FF3B30]';
+      } else {
+        outerDotEl.textContent = '已自动消除';
+        outerDotEl.className = 'font-semibold text-[#34C759]';
+      }
+
+      const screenNames = {
+        profile: '我的 (Profile)',
+        settings: '设置 (Settings)',
+        about: '关于 (About)'
+      };
+      document.getElementById('status-current-screen').textContent = screenNames[state.screen];
+    }
+
+    // Initialize prototype
+    window.addEventListener('DOMContentLoaded', () => {
+      renderUI();
+    });
+  </script>
+</body>
+</html>
